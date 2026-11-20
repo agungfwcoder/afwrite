@@ -75,6 +75,18 @@ await page.keyboard.type('Paragraf');
 await wait();
 check('Enter di item kosong keluar dari checklist', (await out('cek')).endsWith('</ul><p>Paragraf</p>'), await out('cek'));
 
+// Shift+Tab di item tingkat teratas tidak memecah list (seperti GitLab / Google Docs).
+await set('cek', '<ul><li>a</li><li>b</li><li>c</li></ul>');
+await page.evaluate(() => getSelection().collapse(document.querySelectorAll('#cek .afw-content li p')[1].firstChild, 1));
+await wait();
+await page.keyboard.press('Shift+Tab');
+await wait();
+check('Shift+Tab di item tingkat teratas: list utuh', (await out('cek')) === '<ul><li>a</li><li>b</li><li>c</li></ul>', await out('cek'));
+await page.keyboard.press('Tab');
+await page.keyboard.press('Shift+Tab');
+await wait();
+check('Tab lalu Shift+Tab kembali seperti semula', (await out('cek')) === '<ul><li>a</li><li>b</li><li>c</li></ul>', await out('cek'));
+
 // Shortcut markdown.
 await set('cek', '');
 await page.keyboard.type('[ ] satu');

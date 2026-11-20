@@ -29,6 +29,14 @@ const inList = (ed) => !!closestNode(ed, LIST_ITEMS);
 // Jenis item list terdekat (listItem / taskItem), untuk naik-turun tingkat.
 const itemType = (ed) => closestNode(ed, LIST_ITEMS)?.type.name;
 const listType = (ed) => closestNode(ed, ['bulletList', 'orderedList', 'taskList'])?.type.name || null;
+// Item list terdekat berada di sub-list (list di dalam item lain), bukan list tingkat teratas.
+function inNestedList(ed) {
+  const $pos = $from(ed);
+  for (let d = $pos.depth; d > 0; d--) {
+    if (LIST_ITEMS.includes($pos.node(d).type.name)) return d >= 3 && LIST_ITEMS.includes($pos.node(d - 2).type.name);
+  }
+  return false;
+}
 export const inTable = (ed) => !!closestNode(ed, ['table']);
 const blockType = (ed) => $from(ed).parent.type.name;
 
@@ -371,7 +379,10 @@ export const COMMANDS = {
     active: () => false,
   },
   outdent: {
-    run: (ed) => inList(ed) && tt(ed).commands.liftListItem(itemType(ed)),
+    // Shift+Tab di sub-list -> naik satu tingkat. Di list tingkat teratas tidak berbuat apa-apa
+    // (seperti GitLab / Google Docs), agar list tidak terbelah; keluar dari list lewat Enter di
+    // item kosong, Backspace di awal item, atau tombol list.
+    run: (ed) => inNestedList(ed) && tt(ed).commands.liftListItem(itemType(ed)),
     active: () => false,
   },
 };
