@@ -61,6 +61,10 @@ export const TEMPLATE = `
   </div>
 </div>
 
+<div class="afw-bubble afw-tablebar" role="toolbar" data-afw-label="tableToolbarLabel">
+  <div class="afw-bubble-row afw-table-items"></div>
+</div>
+
 <div class="afw-bubble afw-pop" role="toolbar">
   <div class="afw-bubble-row afw-pop-align"></div>
   <div class="afw-pop-colors"></div>

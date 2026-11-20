@@ -46,6 +46,13 @@ export const ICONS = {
   h6: svg('<path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><circle cx="19" cy="16" r="2"/><path d="M20 10c-2 2-3 3.5-3 6"/>'),
   quote: svg('<path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/>'),
   ul: svg('<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>'),
+  checklist: svg('<rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>'),
+  table: svg('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>'),
+  tableAddRow: svg('<path d="M3 4h18v8H3z"/><path d="M3 8h18"/><path d="M12 15v6"/><path d="M9 18h6"/>'),
+  tableAddColumn: svg('<path d="M4 3h8v18H4z"/><path d="M8 3v18"/><path d="M15 12h6"/><path d="M18 9v6"/>'),
+  tableDeleteRow: svg('<path d="M3 4h18v8H3z"/><path d="M3 8h18"/><path d="M9 18h6"/>'),
+  tableDeleteColumn: svg('<path d="M4 3h8v18H4z"/><path d="M8 3v18"/><path d="M15 12h6"/>'),
+  tableHeader: svg('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M4 6h16" stroke-width="4"/>'),
   ol: svg('<line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>'),
 };
 
@@ -96,11 +103,23 @@ export const TOOLBAR = [
   [
     { command: 'ul', shortcut: `${mod}${shift}8` },
     { command: 'ol', shortcut: `${mod}${shift}7` },
+    { command: 'checklist', shortcut: '' },
+    { command: 'table', shortcut: '' },
   ],
   [
     { command: 'undo', shortcut: `${mod}Z` },
     { command: 'redo', shortcut: `${mod}${shift}Z` },
   ],
+];
+
+// Toolbar tabel (muncul saat kursor di dalam tabel).
+export const TABLE_ITEMS = [
+  { command: 'tableAddRow', shortcut: '' },
+  { command: 'tableAddColumn', shortcut: '' },
+  { command: 'tableDeleteRow', shortcut: '' },
+  { command: 'tableDeleteColumn', shortcut: '' },
+  { command: 'tableHeader', shortcut: '' },
+  { command: 'tableDelete', shortcut: '', icon: 'trash' },
 ];
 
 // Isi palet perataan (tombol 'align').

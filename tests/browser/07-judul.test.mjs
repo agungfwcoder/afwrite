@@ -58,7 +58,7 @@ await set('');
 await page.keyboard.type('/');
 await wait();
 const slash = await page.$$eval('#judul .afw-menu-item .afw-menu-label', (els) => els.map((e) => e.textContent));
-check('slash menu berisi 5 judul', ['Judul', 'Subjudul', 'Judul 4', 'Judul 5', 'Judul 6'].every((l) => slash.includes(l)) && slash.length === 13, JSON.stringify(slash));
+check('slash menu berisi 5 judul', ['Judul', 'Subjudul', 'Judul 4', 'Judul 5', 'Judul 6'].every((l) => slash.includes(l)) && slash.length === 15, JSON.stringify(slash));
 await page.keyboard.press('Escape');
 
 // Bubble: paling banyak 2 level judul.

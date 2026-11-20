@@ -32,6 +32,18 @@ Sampai ada pemakai, perubahan kecil berikutnya digabung ke 2.0.0 ini. CDN `@2` d
   yang dibuka lalu disimpan ulang akan berubah tag-nya (isinya sama)
 
 ### Baru
+- **Checklist** ala GitLab (format `checklist`): `/checklist`, tombol toolbar, atau ketik `[ ] `,
+  `[x] `, `- [ ] `. Klik kotak untuk mencentang; Tab/Shift+Tab membuat sub-checklist. Output
+  `<ul data-type="taskList"><li data-checked="true|false">`. Paste dari GitLab/GitHub (kotak centang),
+  Tiptap, dan Google Docs dikenali; item `[ ]`/`[x]` dalam list biasa ikut menjadi checklist
+- **Tabel** (format `table`): `/tabel` atau tombol toolbar menyisipkan tabel 3×3 dengan baris
+  judul. Toolbar tabel (saat kursor di tabel): tambah/hapus baris & kolom, baris judul, hapus tabel.
+  Tab/Shift+Tab pindah sel (Tab di sel terakhir menambah baris), Enter = baris baru di sel. Output
+  `<table><tbody><tr><th|td colspan rowspan>`, isi sel teks + `<br>`; paste dari Google Sheets/Excel
+  dipertahankan (baris yang kurang sel dilengkapi), tabel lebar bisa digeser. Tanpa format ini
+  (dan di mode artikel) isi tabel menjadi paragraf seperti sebelumnya
+- JSON: node `taskList`/`taskItem` (`attrs.checked`) dan `table`/`tableRow`/`tableHeader`/`tableCell`
+- Whitelist HTMLPurifier di integrasi Laravel ikut menerima checklist & tabel
 - **Tanpa Alpine**: `create(el, options)` (CDN: `Afwrite.create`) memberi UI lengkap (toolbar,
   bubble, slash menu, tombol `+`, media bar, palet, pegangan drag) dengan JavaScript biasa. Opsi
   sama dengan `wysiwyg({...})`; event lewat `on('change', fn)` dan event DOM `wysiwyg-*`;

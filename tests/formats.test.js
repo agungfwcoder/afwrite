@@ -18,7 +18,7 @@ const load = loader();
 
 describe('opsi formats', () => {
   test('bawaan: semua aktif, mode artikel: tidak ada', () => {
-    expect(normalizeFormats()).toEqual(['underline', 'strike', 'color', 'highlight', 'align']);
+    expect(normalizeFormats()).toEqual(['underline', 'strike', 'color', 'highlight', 'align', 'checklist', 'table']);
     expect(normalizeFormats(undefined, true)).toEqual([]);
     expect(normalizeFormats(true, true)).toEqual([]);
     expect(normalizeFormats(['align', 'x', 'underline'])).toEqual(['underline', 'align']);

@@ -106,7 +106,7 @@ The same options work for `wysiwyg({...})` and `create(el, {...})`.
 | `imageRequest` | `false` | `true` = the `image` command fires `wysiwyg-image-request` instead of opening the file dialog, so your app can show its own gallery (see [Choosing from your app's gallery](#choosing-from-your-apps-gallery)) |
 | `headings` | `[2, 3]` | Heading levels in use (2–6), e.g. `[2, 3, 4, 5, 6]`. Toolbar buttons, slash menu, shortcuts, and markdown follow it; other levels are mapped to the nearest active level |
 | `title` | `false` | Medium-style article mode: the topmost text is an `<h1>` title (only images/video/dividers may sit above it); the small heading button (second level) on the line right after it makes a `<p class="afw-subtitle">` subtitle |
-| `formats` | all | Extra formats: `'underline'`, `'strike'`, `'color'`, `'highlight'`, `'align'`. Article mode: none (stays plain). `false` = none |
+| `formats` | all | Extra formats: `'underline'`, `'strike'`, `'color'`, `'highlight'`, `'align'`, `'checklist'`, `'table'`. Article mode: none (stays plain). `false` = none |
 | `colors`, `highlights` | built-in palette | Text color & highlight palettes (hex); colors outside the palette are dropped |
 | `extensions` | `[]` | Extra Tiptap extensions (your app's own nodes/marks) |
 | `sanitize` | `null` | Whitelist for the extensions above: `{ allowTags, allowAttributes, allowClasses }` |
@@ -237,7 +237,10 @@ replacement fails, the old image comes back and `wysiwyg-error` fires.
 | `paragraph` | Ctrl/⌘ + Alt + 0 | |
 | `quote` | Ctrl/⌘ + Shift + 9 | `> ` |
 | `ul` / `ol` | Ctrl/⌘ + Shift + 8 / 7 | `- ` / `1. ` |
+| `checklist` | | `[ ] ` / `[x] ` / `- [ ] ` (GitLab style), `/checklist`; click the box to tick it |
 | `indent` / `outdent` | Tab / Shift + Tab (inside a list) | |
+| `table` | Tab / Shift + Tab moves between cells (Tab in the last cell adds a row), Enter = new line in the cell | `/table`; `exec('table', { rows, cols, header })` |
+| `tableAddRow` / `tableAddColumn` / `tableDeleteRow` / `tableDeleteColumn` / `tableHeader` / `tableDelete` | table toolbar (shown while the cursor is in a table) | |
 | `image` | | `/image`, drop a file, paste a screenshot; `exec('image', { src, mediaId })` inserts from a URL |
 | `replaceImage` | | **Replace image** in the media toolbar; `exec('replaceImage', { src, mediaId })` replaces the selected image |
 | `embed` | | `/video`, paste a YouTube link on an empty line |
@@ -383,9 +386,10 @@ All colors, fonts, and sizes use `--afw-*` CSS variables:
 All incoming HTML (paste, drop, `setHTML`) and outgoing HTML (`getHTML`) goes through a whitelist:
 
 - Tags: `p h1 (article mode) h2–h6 (per headings) blockquote ul ol li b i a code br pre figure img figcaption iframe hr`,
-  plus `u s span mark` when extra formats are enabled
+  plus `u s span mark` when extra formats are enabled, and `table tbody tr th td` with the `table` format
 - Extra formats: `span[style=color]` & `mark[style=background-color]` only with palette colors (hex),
-  `class="afw-align-center|right|justify"` on `p` & `h2`–`h6`
+  `class="afw-align-center|right|justify"` on `p` & `h2`–`h6`, `ul[data-type=taskList]` + `li[data-checked=true|false]`
+  (checklist; also read from GitLab/GitHub checkboxes and Google Docs), `th|td[colspan rowspan]` (cells hold text + `<br>`)
 - Attributes: `a[href]` (http/https/mailto/tel/relative), `img[src alt data-media-id]` (src validated; data URLs
   only PNG/JPG/GIF/WebP/AVIF; `data-media-id` digits only), `figure[data-size data-embed]`, iframes only
   YouTube/Vimeo with `src` rebuilt from the video ID.

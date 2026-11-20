@@ -105,7 +105,7 @@ Opsi yang sama berlaku untuk `wysiwyg({...})` dan `create(el, {...})`.
 | `allowDataImages` | `true` | Izinkan `<img src="data:image/…">` di output |
 | `headings` | `[2, 3]` | Level judul yang dipakai (2–6), mis. `[2, 3, 4, 5, 6]`. Tombol toolbar, slash menu, shortcut, dan markdown mengikuti; level lain diturunkan ke level aktif terdekat |
 | `title` | `false` | Mode artikel ala Medium: teks paling atas judul `<h1>` (di atasnya hanya boleh gambar/video/pemisah); tombol judul kecil (level kedua) di baris tepat setelahnya membuat subjudul `<p class="afw-subtitle">` |
-| `formats` | semua | Format tambahan: `'underline'`, `'strike'`, `'color'`, `'highlight'`, `'align'`. Mode artikel: tidak ada (tetap polos). `false` = tanpa |
+| `formats` | semua | Format tambahan: `'underline'`, `'strike'`, `'color'`, `'highlight'`, `'align'`, `'checklist'`, `'table'`. Mode artikel: tidak ada (tetap polos). `false` = tanpa |
 | `colors`, `highlights` | palet bawaan | Palet warna teks & stabilo (hex); warna di luar palet dibuang |
 | `extensions` | `[]` | Extension Tiptap tambahan (node/mark milik aplikasi) |
 | `sanitize` | `null` | Whitelist untuk extension di atas: `{ allowTags, allowAttributes, allowClasses }` |
@@ -170,7 +170,10 @@ Tanpa Alpine: `editor.on('change', ({ html }) => …)` (lihat [Tanpa Alpine](#ta
 | `paragraph` | Ctrl/⌘ + Alt + 0 | |
 | `quote` | Ctrl/⌘ + Shift + 9 | `> ` |
 | `ul` / `ol` | Ctrl/⌘ + Shift + 8 / 7 | `- ` / `1. ` |
+| `checklist` | | `[ ] ` / `[x] ` / `- [ ] ` (ala GitLab), `/checklist`; klik kotaknya untuk mencentang |
 | `indent` / `outdent` | Tab / Shift + Tab (di dalam list) | |
+| `table` | Tab / Shift + Tab pindah sel (Tab di sel terakhir menambah baris), Enter = baris baru di sel | `/tabel`; `exec('table', { rows, cols, header })` |
+| `tableAddRow` / `tableAddColumn` / `tableDeleteRow` / `tableDeleteColumn` / `tableHeader` / `tableDelete` | toolbar tabel (tampil saat kursor di dalam tabel) | |
 | `image` | | `/gambar`, seret file, tempel screenshot |
 | `replaceImage` | | tombol **Ganti gambar** di toolbar media; caption, ukuran, dan posisi tetap |
 | `embed` | | `/video`, tempel link YouTube di baris kosong |
@@ -314,9 +317,10 @@ Semua warna, font, dan ukuran memakai variabel CSS `--afw-*`:
 Semua HTML yang masuk (paste, drop, `setHTML`) dan keluar (`getHTML`) melewati whitelist:
 
 - Tag: `p h1 (mode artikel) h2–h6 (sesuai headings) blockquote ul ol li b i a code br pre figure img figcaption iframe hr`,
-  plus `u s span mark` jika format tambahan aktif
+  plus `u s span mark` jika format tambahan aktif, dan `table tbody tr th td` dengan format `table`
 - Format tambahan: `span[style=color]` & `mark[style=background-color]` hanya warna dari palet (hex),
-  `class="afw-align-center|right|justify"` pada `p` & `h2`–`h6`
+  `class="afw-align-center|right|justify"` pada `p` & `h2`–`h6`, `ul[data-type=taskList]` + `li[data-checked=true|false]`
+  (checklist; juga dibaca dari kotak centang GitLab/GitHub dan Google Docs), `th|td[colspan rowspan]` (isi sel teks + `<br>`)
 - Atribut: `a[href]` (http/https/mailto/tel/relatif), `img[src alt data-media-id]` (src divalidasi; data URL
   hanya PNG/JPG/GIF/WebP/AVIF; `data-media-id` hanya angka), `figure[data-size data-embed]`, iframe hanya YouTube/Vimeo
   dengan `src` yang dibangun ulang dari ID video.

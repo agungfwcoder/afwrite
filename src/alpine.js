@@ -30,7 +30,7 @@ const EMPTY_META = { image: null, title: '', subtitle: '', slug: '' };
 // State UI yang dicerminkan ke data Alpine setiap kali tampilan diperbarui.
 const MIRRORED = [
   'html', 'active', 'disabled', 'values', 'readOnly', 'canUndo', 'canRedo', 'draft', 'stats', 'meta',
-  'bubble', 'media', 'pop', 'slash', 'plus', 'handle', 'toast', 'dragging',
+  'bubble', 'media', 'tablebar', 'pop', 'slash', 'plus', 'handle', 'toast', 'dragging',
 ];
 
 export function wysiwygComponent(options = {}) {
@@ -53,6 +53,7 @@ export function wysiwygComponent(options = {}) {
     meta: { ...EMPTY_META },
     bubble: {},
     media: {},
+    tablebar: {},
     pop: {},
     slash: {},
     plus: {},

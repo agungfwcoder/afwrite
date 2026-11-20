@@ -103,6 +103,18 @@ class WyswygTest extends TestCase
         );
     }
 
+    public function test_clean_mempertahankan_checklist_dan_tabel(): void
+    {
+        $html = '<ul data-type="taskList"><li data-checked="true">a</li><li data-checked="false">b</li></ul><table><tbody><tr><th>A</th><th></th></tr><tr><td colspan="2">1</td></tr></tbody></table>';
+        $this->assertSame($html, WyswygHtml::clean($html));
+
+        // Nilai lain dan atribut tabel di luar colspan/rowspan dibuang.
+        $this->assertSame(
+            '<ul><li>a</li></ul><table><tbody><tr><td>b</td></tr></tbody></table>',
+            WyswygHtml::clean('<ul data-type="x"><li data-checked="mungkin">a</li></ul><table border="1"><tbody><tr><td onclick="x()" style="width:9px">b</td></tr></tbody></table>'),
+        );
+    }
+
     public function test_clean_membuang_atribut_format_berbahaya(): void
     {
         $html = WyswygHtml::clean('<p class="lain afw-align-center" style="color:red"><span style="color:#e11d48;position:fixed;background:url(x)">a</span></p><img src="/x.png" data-media-id="1 onerror=alert(1)">');

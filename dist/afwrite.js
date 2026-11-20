@@ -7,10 +7,11 @@ import ie from "@tiptap/extension-code-block";
 import ae from "@tiptap/extension-document";
 import oe from "@tiptap/extension-hard-break";
 import se from "@tiptap/extension-heading";
-import { BulletList as ce, ListItem as le, ListKeymap as ue, OrderedList as de } from "@tiptap/extension-list";
-import fe from "@tiptap/extension-paragraph";
-import pe from "@tiptap/extension-text";
-var me = {
+import { BulletList as ce, ListItem as le, ListKeymap as ue, OrderedList as de, TaskItem as fe, TaskList as pe } from "@tiptap/extension-list";
+import { Table as me, TableCell as he, TableHeader as ge, TableRow as _e } from "@tiptap/extension-table";
+import ve from "@tiptap/extension-paragraph";
+import ye from "@tiptap/extension-text";
+var be = {
 	id: {
 		placeholder: "Mulai menulis… ketik / untuk pilihan blok",
 		editorLabel: "Editor teks",
@@ -40,6 +41,16 @@ var me = {
 		codeblock: "Blok kode",
 		ul: "Daftar berpoin",
 		ol: "Daftar bernomor",
+		checklist: "Checklist",
+		table: "Tabel",
+		tableToolbarLabel: "Atur tabel",
+		tableAddRow: "Tambah baris di bawah",
+		tableAddColumn: "Tambah kolom di kanan",
+		tableDeleteRow: "Hapus baris",
+		tableDeleteColumn: "Hapus kolom",
+		tableHeader: "Baris judul",
+		tableDelete: "Hapus tabel",
+		taskDone: "Selesai",
 		undo: "Urungkan",
 		redo: "Ulangi",
 		blocksTitle: "Blok",
@@ -55,6 +66,8 @@ var me = {
 			quote: ["Kutipan", "Menyorot kutipan"],
 			ul: ["Daftar berpoin", "Daftar sederhana"],
 			ol: ["Daftar bernomor", "Daftar berurutan"],
+			checklist: ["Checklist", "Daftar tugas yang bisa dicentang"],
+			table: ["Tabel", "Tabel 3×3 dengan baris judul"],
 			codeblock: ["Kode", "Blok kode program"],
 			image: ["Gambar", "Unggah dari perangkat"],
 			imageRequest: ["Gambar", "Unggah atau pilih dari galeri"],
@@ -123,6 +136,16 @@ var me = {
 		codeblock: "Code block",
 		ul: "Bulleted list",
 		ol: "Numbered list",
+		checklist: "Checklist",
+		table: "Table",
+		tableToolbarLabel: "Table options",
+		tableAddRow: "Add row below",
+		tableAddColumn: "Add column to the right",
+		tableDeleteRow: "Delete row",
+		tableDeleteColumn: "Delete column",
+		tableHeader: "Header row",
+		tableDelete: "Delete table",
+		taskDone: "Done",
 		undo: "Undo",
 		redo: "Redo",
 		blocksTitle: "Blocks",
@@ -138,6 +161,8 @@ var me = {
 			quote: ["Quote", "Highlight a quotation"],
 			ul: ["Bulleted list", "Simple list"],
 			ol: ["Numbered list", "Ordered list"],
+			checklist: ["Checklist", "Task list with checkboxes"],
+			table: ["Table", "3×3 table with a header row"],
 			codeblock: ["Code", "Code block"],
 			image: ["Image", "Upload from your device"],
 			imageRequest: ["Image", "Upload or choose from library"],
@@ -178,8 +203,8 @@ var me = {
 		errorUpload: "Failed to upload \"{name}\"."
 	}
 };
-function he(e = "en", t = {}) {
-	let n = me[e] || me.en;
+function xe(e = "en", t = {}) {
+	let n = be[e] || be.en;
 	return {
 		...n,
 		...t,
@@ -189,12 +214,12 @@ function he(e = "en", t = {}) {
 		}
 	};
 }
-function ge(e, t = {}) {
+function Se(e, t = {}) {
 	return String(e).replace(/\{(\w+)\}/g, (e, n) => n in t ? t[n] : e);
 }
 //#endregion
 //#region src/core/blocks.js
-var _e = [
+var Ce = [
 	{
 		command: "paragraph",
 		markdown: "",
@@ -285,6 +310,33 @@ var _e = [
 		]
 	},
 	{
+		command: "checklist",
+		markdown: "[ ]",
+		keywords: [
+			"checklist",
+			"todo",
+			"task",
+			"tugas",
+			"centang",
+			"check",
+			"list",
+			"daftar"
+		]
+	},
+	{
+		command: "table",
+		markdown: "",
+		keywords: [
+			"table",
+			"tabel",
+			"grid",
+			"kolom",
+			"column",
+			"baris",
+			"row"
+		]
+	},
+	{
 		command: "codeblock",
 		markdown: "```",
 		keywords: [
@@ -329,7 +381,7 @@ var _e = [
 		]
 	}
 ];
-function ve(e, t = _e, n = {}) {
+function we(e, t = Ce, n = {}) {
 	let r = e.trim().toLowerCase();
 	return t.map((e) => {
 		let [t = e.label || e.command, r = e.description || ""] = n.blocks?.[e.command] || [];
@@ -342,7 +394,7 @@ function ve(e, t = _e, n = {}) {
 }
 //#endregion
 //#region src/core/embed.js
-var ye = {
+var Te = {
 	youtube: {
 		title: "YouTube",
 		src: (e) => `https://www.youtube-nocookie.com/embed/${e}`
@@ -351,14 +403,14 @@ var ye = {
 		title: "Vimeo",
 		src: (e) => `https://player.vimeo.com/video/${e}`
 	}
-}, be = [
+}, Ee = [
 	"youtube.com",
 	"www.youtube.com",
 	"m.youtube.com",
 	"music.youtube.com",
 	"youtube-nocookie.com",
 	"www.youtube-nocookie.com"
-], xe = /^[\w-]{11}$/;
+], De = /^[\w-]{11}$/;
 function v(e) {
 	let t;
 	try {
@@ -369,23 +421,23 @@ function v(e) {
 	}
 	if (!/^https?:$/.test(t.protocol)) return null;
 	let n = t.hostname.toLowerCase(), r = t.pathname.split("/").filter(Boolean), i = null, a = null;
-	return n === "youtu.be" ? (i = "youtube", a = r[0]) : be.includes(n) ? (i = "youtube", a = r[0] === "watch" ? t.searchParams.get("v") : [
+	return n === "youtu.be" ? (i = "youtube", a = r[0]) : Ee.includes(n) ? (i = "youtube", a = r[0] === "watch" ? t.searchParams.get("v") : [
 		"embed",
 		"shorts",
 		"live",
 		"v"
-	].includes(r[0]) ? r[1] : null) : n === "vimeo.com" || n === "www.vimeo.com" ? (i = "vimeo", a = r.find((e) => /^\d+$/.test(e))) : n === "player.vimeo.com" && r[0] === "video" && (i = "vimeo", a = r[1]), (i === "youtube" ? xe.test(a || "") : i === "vimeo" && /^\d{1,12}$/.test(a || "")) ? {
+	].includes(r[0]) ? r[1] : null) : n === "vimeo.com" || n === "www.vimeo.com" ? (i = "vimeo", a = r.find((e) => /^\d+$/.test(e))) : n === "player.vimeo.com" && r[0] === "video" && (i = "vimeo", a = r[1]), (i === "youtube" ? De.test(a || "") : i === "vimeo" && /^\d{1,12}$/.test(a || "")) ? {
 		provider: i,
 		id: a,
-		src: ye[i].src(a),
-		title: ye[i].title
+		src: Te[i].src(a),
+		title: Te[i].title
 	} : null;
 }
-function Se(e) {
+function Oe(e) {
 	let t = document.createElement("iframe");
 	return t.setAttribute("src", e.src), t.setAttribute("title", e.title), t.setAttribute("allow", "accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"), t.setAttribute("allowfullscreen", ""), t.setAttribute("loading", "lazy"), t.setAttribute("referrerpolicy", "strict-origin-when-cross-origin"), t;
 }
-function Ce(e, { allowData: t = !0, allowBlob: n = !1 } = {}) {
+function ke(e, { allowData: t = !0, allowBlob: n = !1 } = {}) {
 	let r = String(e || "").trim();
 	return r ? /^https?:\/\//i.test(r) ? r : r.startsWith("//") ? `https:${r}` : /^\/(?!\/)/.test(r) || /^\.\.?\//.test(r) || t && /^data:image\/(png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=\s]+$/i.test(r) || n && /^blob:/i.test(r) ? r : null : null;
 }
@@ -396,12 +448,14 @@ var y = [
 	"strike",
 	"color",
 	"highlight",
-	"align"
-], we = [
+	"align",
+	"checklist",
+	"table"
+], Ae = [
 	"center",
 	"right",
 	"justify"
-], Te = [
+], je = [
 	"#e11d48",
 	"#ea580c",
 	"#ca8a04",
@@ -409,14 +463,14 @@ var y = [
 	"#2563eb",
 	"#9333ea",
 	"#71717a"
-], Ee = [
+], Me = [
 	"#fef08a",
 	"#bbf7d0",
 	"#bfdbfe",
 	"#fbcfe8",
 	"#fed7aa"
 ];
-function De(e, t = !1) {
+function Ne(e, t = !1) {
 	return e === !0 || e == null ? t ? [] : [...y] : Array.isArray(e) ? y.filter((t) => e.includes(t)) : [];
 }
 function b(e) {
@@ -426,7 +480,7 @@ function b(e) {
 	let r = n.slice(1, 4).map(Number);
 	return r.every((e) => e <= 255) ? `#${r.map((e) => e.toString(16).padStart(2, "0")).join("")}` : null;
 }
-function Oe(e, t) {
+function Pe(e, t) {
 	let n = (Array.isArray(e) ? e : t).map(b).filter(Boolean);
 	return [...new Set(n)];
 }
@@ -434,17 +488,17 @@ function x(e, t) {
 	let n = String(e || "").match(RegExp(`(?:^|;)\\s*${t}\\s*:\\s*([^;]+)`, "i"));
 	return n ? n[1].trim().replace(/\s*!important$/i, "") : "";
 }
-function ke(e) {
+function Fe(e) {
 	for (let t of e.classList || []) {
 		let e = t.match(/^(?:afw|ql)-align-(center|right|justify)$/);
 		if (e) return e[1];
 	}
 	let t = (x(e.getAttribute("style"), "text-align") || e.getAttribute("align") || "").toLowerCase();
-	return we.includes(t) ? t : null;
+	return Ae.includes(t) ? t : null;
 }
 //#endregion
 //#region src/core/url.js
-var Ae = [
+var Ie = [
 	"http",
 	"https",
 	"mailto",
@@ -454,15 +508,15 @@ function S(e) {
 	let t = String(e ?? "").trim();
 	if (!t) return null;
 	let n = t.replace(/[\u0000- \u007f-\u009f]/g, "").toLowerCase(), r = n.match(/^([a-z][a-z0-9+.-]*):/), i = r && /^[a-z0-9.-]+:\d/.test(n);
-	return r && !i ? Ae.includes(r[1]) ? t : null : /^(\/|#|\?|\.)/.test(t) ? t : `https://${t}`;
+	return r && !i ? Ie.includes(r[1]) ? t : null : /^(\/|#|\?|\.)/.test(t) ? t : `https://${t}`;
 }
 //#endregion
 //#region src/core/schema.js
-var je = [
+var Le = [
 	"image",
 	"embed",
 	"horizontalRule"
-], Me = ["wide", "full"], Ne = r.create({
+], Re = ["wide", "full"], ze = r.create({
 	name: "bold",
 	parseHTML: () => [
 		{ tag: "b" },
@@ -473,7 +527,7 @@ var je = [
 		}
 	],
 	renderHTML: () => ["b", 0]
-}), Pe = r.create({
+}), Be = r.create({
 	name: "italic",
 	parseHTML: () => [
 		{ tag: "i" },
@@ -481,12 +535,12 @@ var je = [
 		{ style: "font-style=italic" }
 	],
 	renderHTML: () => ["i", 0]
-}), Fe = r.create({
+}), Ve = r.create({
 	name: "code",
 	code: !0,
 	parseHTML: () => [{ tag: "code" }],
 	renderHTML: () => ["code", 0]
-}), Ie = r.create({
+}), He = r.create({
 	name: "link",
 	inclusive: !1,
 	priority: 1e3,
@@ -503,15 +557,15 @@ var je = [
 		{ href: e.href },
 		0
 	]
-}), Le = r.create({
+}), Ue = r.create({
 	name: "underline",
 	parseHTML: () => [{ tag: "u" }],
 	renderHTML: () => ["u", 0]
-}), Re = r.create({
+}), We = r.create({
 	name: "strike",
 	parseHTML: () => [{ tag: "s" }],
 	renderHTML: () => ["s", 0]
-}), ze = r.create({
+}), Ge = r.create({
 	name: "color",
 	addAttributes: () => ({ color: {
 		default: null,
@@ -529,7 +583,7 @@ var je = [
 		{ style: `color: ${e.attrs.color}` },
 		0
 	]
-}), Be = r.create({
+}), Ke = r.create({
 	name: "highlight",
 	addAttributes: () => ({ color: {
 		default: null,
@@ -544,17 +598,17 @@ var je = [
 		e.attrs.color ? { style: `background-color: ${e.attrs.color}` } : {},
 		0
 	]
-}), Ve = t.create({
+}), qe = t.create({
 	name: "textAlign",
 	addGlobalAttributes: () => [{
 		types: ["paragraph", "heading"],
 		attributes: { textAlign: {
 			default: null,
-			parseHTML: (e) => ke(e),
+			parseHTML: (e) => Fe(e),
 			renderHTML: (e) => e.textAlign ? { class: `afw-align-${e.textAlign}` } : {}
 		} }
 	}]
-}), He = i.create({
+}), Je = i.create({
 	name: "title",
 	content: "text*",
 	marks: "",
@@ -564,7 +618,7 @@ var je = [
 		priority: 60
 	}],
 	renderHTML: () => ["h1", 0]
-}), Ue = i.create({
+}), Ye = i.create({
 	name: "subtitle",
 	content: "text*",
 	marks: "link",
@@ -578,25 +632,25 @@ var je = [
 		{ class: "afw-subtitle" },
 		0
 	]
-}), We = i.create({
+}), Xe = i.create({
 	name: "blockquote",
 	group: "block",
 	content: "inline*",
 	defining: !0,
 	parseHTML: () => [{ tag: "blockquote" }],
 	renderHTML: () => ["blockquote", 0]
-}), Ge = i.create({
+}), Ze = i.create({
 	name: "horizontalRule",
 	group: "block",
 	atom: !0,
 	selectable: !0,
 	parseHTML: () => [{ tag: "hr" }],
 	renderHTML: () => ["hr"]
-}), Ke = {
+}), Qe = {
 	default: null,
-	parseHTML: (e) => Me.includes(e.getAttribute("data-size")) ? e.getAttribute("data-size") : null,
+	parseHTML: (e) => Re.includes(e.getAttribute("data-size")) ? e.getAttribute("data-size") : null,
 	renderHTML: (e) => e.size ? { "data-size": e.size } : {}
-}, qe = (e) => e.querySelector(":scope > figcaption") || document.createElement("figcaption"), Je = i.create({
+}, $e = (e) => e.querySelector(":scope > figcaption") || document.createElement("figcaption"), et = i.create({
 	name: "image",
 	group: "block",
 	content: "text*",
@@ -612,7 +666,7 @@ var je = [
 		return {
 			src: { default: null },
 			alt: { default: "" },
-			size: Ke,
+			size: Qe,
 			mediaId: {
 				default: null,
 				rendered: !1
@@ -626,9 +680,9 @@ var je = [
 	parseHTML() {
 		return [{
 			tag: "figure",
-			contentElement: qe,
+			contentElement: $e,
 			getAttrs: (e) => {
-				let t = e.querySelector(":scope > img"), n = t && Ce(t.getAttribute("src"), { allowData: this.options.allowDataImages }), r = t?.getAttribute("data-media-id");
+				let t = e.querySelector(":scope > img"), n = t && ke(t.getAttribute("src"), { allowData: this.options.allowDataImages }), r = t?.getAttribute("data-media-id");
 				return n ? {
 					src: n,
 					alt: t.getAttribute("alt") || "",
@@ -651,9 +705,9 @@ var je = [
 		];
 	},
 	addNodeView() {
-		return ({ node: e }) => new it(e, this.options);
+		return ({ node: e }) => new _t(e, this.options);
 	}
-}), Ye = i.create({
+}), tt = i.create({
 	name: "embed",
 	group: "block",
 	content: "text*",
@@ -665,12 +719,12 @@ var je = [
 	addAttributes: () => ({
 		provider: { default: null },
 		id: { default: null },
-		size: Ke
+		size: Qe
 	}),
 	parseHTML: () => [{
 		tag: "figure[data-embed]",
 		priority: 60,
-		contentElement: qe,
+		contentElement: $e,
 		getAttrs: (e) => {
 			let t = v(e.querySelector(":scope > iframe")?.getAttribute("src"));
 			return t ? {
@@ -680,9 +734,9 @@ var je = [
 		}
 	}],
 	renderHTML({ node: e, HTMLAttributes: t }) {
-		let n = Xe(e);
+		let n = lt(e);
 		if (!n) return ["figure", ["figcaption", 0]];
-		let r = Se(n), i = Object.fromEntries([...r.attributes].map((e) => [e.name, e.value]));
+		let r = Oe(n), i = Object.fromEntries([...r.attributes].map((e) => [e.name, e.value]));
 		return [
 			"figure",
 			{
@@ -694,13 +748,56 @@ var je = [
 		];
 	},
 	addNodeView() {
-		return ({ node: e }) => new it(e, this.options);
+		return ({ node: e }) => new _t(e, this.options);
 	}
-}), Xe = (e) => v(e.attrs.provider === "vimeo" ? `https://vimeo.com/${e.attrs.id}` : `https://youtu.be/${e.attrs.id}`), Ze = /^\s*(?:(?:<figure[\s>][\s\S]*?<\/figure>|<hr\s*\/?>)\s*)*<h1[\s>]/i;
-function Qe(e, t) {
-	return t && !Ze.test(e) ? `<h1></h1>${e}` : e;
+}), nt = pe.extend({
+	parseHTML: () => [{
+		tag: "ul[data-type=\"taskList\"]",
+		priority: 60
+	}],
+	renderHTML: () => [
+		"ul",
+		{ "data-type": "taskList" },
+		0
+	]
+}), rt = fe.extend({
+	parseHTML: () => [{
+		tag: "ul[data-type=\"taskList\"] > li",
+		priority: 60
+	}],
+	renderHTML: ({ node: e }) => [
+		"li",
+		{ "data-checked": String(!!e.attrs.checked) },
+		0
+	]
+}), it = (e) => ({
+	default: 1,
+	parseHTML: (t) => {
+		let n = Number(t.getAttribute(e));
+		return Number.isInteger(n) && n > 1 ? n : 1;
+	},
+	renderHTML: (t) => t[e] > 1 ? { [e]: t[e] } : {}
+}), at = (e) => ({
+	content: "paragraph+",
+	addAttributes: () => ({
+		colspan: it("colspan"),
+		rowspan: it("rowspan"),
+		colwidth: {
+			default: null,
+			rendered: !1
+		}
+	}),
+	parseHTML: () => [{ tag: e }],
+	renderHTML: ({ HTMLAttributes: t }) => [
+		e,
+		t,
+		0
+	]
+}), ot = he.extend(at("td")), st = ge.extend(at("th")), ct = me.extend({ renderHTML: () => ["table", ["tbody", 0]] }), lt = (e) => v(e.attrs.provider === "vimeo" ? `https://vimeo.com/${e.attrs.id}` : `https://youtu.be/${e.attrs.id}`), ut = /^\s*(?:(?:<figure[\s>][\s\S]*?<\/figure>|<hr\s*\/?>)\s*)*<h1[\s>]/i;
+function dt(e, t) {
+	return t && !ut.test(e) ? `<h1></h1>${e}` : e;
 }
-var $e = [
+var ft = [
 	"image",
 	"embed",
 	"horizontalRule"
@@ -710,30 +807,43 @@ function C(e) {
 	for (; t < e.childCount - 1 && e.child(t).type.name !== "title";) t++;
 	return t;
 }
-function et(e) {
+function pt(e) {
 	let t = 0;
 	for (let n = 0, r = C(e); n < r; n++) t += e.child(n).nodeSize;
 	return t;
 }
-function tt({ allowDataImages: e = !0, captionPlaceholder: t = "", headings: n = [2, 3], title: r = !1, formats: i = y } = {}) {
-	let a = {
-		underline: Le,
-		strike: Re,
-		color: ze,
-		highlight: Be,
-		align: Ve
+function mt({ allowDataImages: e = !0, captionPlaceholder: t = "", headings: n = [2, 3], title: r = !1, formats: i = y, taskLabel: a = "Done" } = {}) {
+	let o = {
+		underline: Ue,
+		strike: We,
+		color: Ge,
+		highlight: Ke,
+		align: qe,
+		checklist: [nt, rt.configure({
+			nested: !0,
+			a11y: { checkboxLabel: (e) => `${a}: ${e.textContent}`.trim() }
+		})],
+		table: [
+			ct.configure({
+				resizable: !1,
+				allowTableNodeSelection: !1
+			}),
+			_e,
+			st,
+			ot
+		]
 	};
 	return [
 		...r ? [
-			ae.extend({ content: `(${$e.join(" | ")})* title subtitle? block+` }),
-			He,
-			Ue
+			ae.extend({ content: `(${ft.join(" | ")})* title subtitle? block+` }),
+			Je,
+			Ye
 		] : [ae],
-		fe,
-		pe,
+		ve,
+		ye,
 		oe.configure({ keepMarks: !0 }),
 		se.configure({ levels: n }),
-		We,
+		Xe,
 		ce,
 		de,
 		le,
@@ -742,32 +852,32 @@ function tt({ allowDataImages: e = !0, captionPlaceholder: t = "", headings: n =
 			exitOnTripleEnter: !1,
 			languageClassPrefix: null
 		}),
-		Ge,
-		Je.configure({
+		Ze,
+		et.configure({
 			allowDataImages: e,
 			captionPlaceholder: t
 		}),
-		Ye.configure({ captionPlaceholder: t }),
-		Ne,
-		Pe,
-		Fe,
-		Ie,
-		...y.filter((e) => i.includes(e)).map((e) => a[e])
+		tt.configure({ captionPlaceholder: t }),
+		ze,
+		Be,
+		Ve,
+		He,
+		...y.filter((e) => i.includes(e)).flatMap((e) => o[e])
 	];
 }
 //#endregion
 //#region src/core/media.js
-var nt = ["wide", "full"], w = (e) => !!e && je.includes(e.type.name);
-function rt(e) {
+var ht = ["wide", "full"], w = (e) => !!e && Le.includes(e.type.name);
+function gt(e) {
 	return e.type.name === "horizontalRule" ? "divider" : e.type.name === "embed" ? "embed" : "image";
 }
-var it = class {
+var _t = class {
 	constructor(e, { captionPlaceholder: t = "" } = {}) {
-		this.node = e, this.dom = document.createElement("figure"), this.contentDOM = document.createElement("figcaption"), this.contentDOM.dataset.placeholder = t, e.type.name === "embed" ? (this.media = Se(Xe(e)), this.media.setAttribute("tabindex", "-1"), this.dom.setAttribute("data-embed", e.attrs.provider)) : (this.media = document.createElement("img"), this.media.setAttribute("draggable", "false")), this.dom.append(this.media, this.contentDOM), this.render(e);
+		this.node = e, this.dom = document.createElement("figure"), this.contentDOM = document.createElement("figcaption"), this.contentDOM.dataset.placeholder = t, e.type.name === "embed" ? (this.media = Oe(lt(e)), this.media.setAttribute("tabindex", "-1"), this.dom.setAttribute("data-embed", e.attrs.provider)) : (this.media = document.createElement("img"), this.media.setAttribute("draggable", "false")), this.dom.append(this.media, this.contentDOM), this.render(e);
 	}
 	render(e) {
 		let { attrs: t } = e;
-		at(this.dom, "data-size", t.size), at(this.dom, "data-afw-uploading", t.uploading ? "" : null), e.type.name === "image" && (this.media.getAttribute("src") !== t.src && this.media.setAttribute("src", t.src || ""), this.media.setAttribute("alt", t.alt || "")), this.contentDOM.classList.toggle("afw-is-empty", e.content.size === 0);
+		vt(this.dom, "data-size", t.size), vt(this.dom, "data-afw-uploading", t.uploading ? "" : null), e.type.name === "image" && (this.media.getAttribute("src") !== t.src && this.media.setAttribute("src", t.src || ""), this.media.setAttribute("alt", t.alt || "")), this.contentDOM.classList.toggle("afw-is-empty", e.content.size === 0);
 	}
 	update(e) {
 		return e.type !== this.node.type || e.type.name === "embed" && (e.attrs.id !== this.node.attrs.id || e.attrs.provider !== this.node.attrs.provider) ? !1 : (this.node = e, this.render(e), !0);
@@ -776,10 +886,10 @@ var it = class {
 		return e.type === "selection" ? !1 : e.type === "attributes" || !this.contentDOM.contains(e.target);
 	}
 };
-function at(e, t, n) {
+function vt(e, t, n) {
 	n == null ? e.removeAttribute(t) : e.getAttribute(t) !== n && e.setAttribute(t, n);
 }
-function ot(e) {
+function yt(e) {
 	return ({ tr: t, state: n, dispatch: r }) => {
 		let i = e.type && typeof e.type == "object" ? e : n.schema.nodeFromJSON(e), { selection: a } = t, { $from: o } = a, s, c;
 		if (o.depth === 1 && o.parent.type.name === "title") return r && (t.insert(o.before(1), i), t.setSelection(_.create(t.doc, a.from + i.nodeSize)), t.scrollIntoView()), !0;
@@ -795,30 +905,30 @@ function ot(e) {
 		return (!u || w(u)) && t.insert(l, n.schema.nodes.paragraph.create()), t.setSelection(_.near(t.doc.resolve(l + 1))), t.scrollIntoView(), !0;
 	};
 }
-function st(e, t) {
+function bt(e, t) {
 	let n = null;
 	return e.descendants((e, r) => n === null && (e.type.name === "image" && e.attrs.uploading === t && (n = r), !e.isBlock || e.type.name === "doc")), n;
 }
-var ct = 0, lt = (e) => typeof e?.length == "number" && typeof e.item == "function", ut = (e) => typeof Blob < "u" && e instanceof Blob;
-function dt(e, t) {
-	let n = Array.isArray(t) || lt(t) ? [...t] : [t], r = n.filter((e) => e && !ut(e)), i = n.filter(ut);
-	if (r.length && pt(e, r), i.length) return yt(e, i);
+var xt = 0, St = (e) => typeof e?.length == "number" && typeof e.item == "function", Ct = (e) => typeof Blob < "u" && e instanceof Blob;
+function wt(e, t) {
+	let n = Array.isArray(t) || St(t) ? [...t] : [t], r = n.filter((e) => e && !Ct(e)), i = n.filter(Ct);
+	if (r.length && Et(e, r), i.length) return Mt(e, i);
 }
-function ft(e, { allowData: t = !0 } = {}) {
-	let n = Ce(typeof e?.src == "string" ? e.src : "", { allowData: t });
+function Tt(e, { allowData: t = !0 } = {}) {
+	let n = ke(typeof e?.src == "string" ? e.src : "", { allowData: t });
 	if (!n) return null;
 	let r = e.mediaId ?? e.media_id;
 	return {
 		src: n,
 		alt: typeof e.alt == "string" ? e.alt.trim() : "",
 		mediaId: /^\d{1,20}$/.test(String(r ?? "")) ? String(r) : null,
-		size: nt.includes(e.size) ? e.size : null
+		size: ht.includes(e.size) ? e.size : null
 	};
 }
-function pt(e, t) {
+function Et(e, t) {
 	let n = [];
 	for (let r of t) {
-		let t = ft(r, { allowData: e.options.allowDataImages });
+		let t = Tt(r, { allowData: e.options.allowDataImages });
 		t ? n.push(t) : e.emit("error", { message: e.strings.errorImageSrc });
 	}
 	if (!n.length) return;
@@ -828,11 +938,11 @@ function pt(e, t) {
 		attrs: e
 	})), r.run();
 }
-var mt = (e) => new Promise((t, n) => {
+var Dt = (e) => new Promise((t, n) => {
 	let r = new FileReader();
 	r.onload = () => t(r.result), r.onerror = () => n(r.error), r.readAsDataURL(e);
 });
-function ht(e) {
+function Ot(e) {
 	let t = typeof e == "string" ? { url: e } : e && typeof e == "object" ? e : {}, n = typeof t.url == "string" ? t.url : "", r = t.mediaId ?? t.media_id;
 	return {
 		url: n,
@@ -840,29 +950,29 @@ function ht(e) {
 		alt: typeof t.alt == "string" ? t.alt.trim() : ""
 	};
 }
-function gt(e, t) {
+function kt(e, t) {
 	let { maxImageSize: n } = e.options, r = e.strings, i = [...t].filter((e) => /^image\/(png|jpe?g|gif|webp|avif)$/.test(e.type));
 	return !i.length && t.length && e.emit("error", { message: r.errorImageType }), i.filter((t) => {
 		if (!n || t.size <= n) return !0;
 		let i = (n / 1024 / 1024).toFixed(1).replace(/\.0$/, "");
-		return e.emit("error", { message: ge(r.errorImageSize, {
+		return e.emit("error", { message: Se(r.errorImageSize, {
 			name: t.name,
 			size: i
 		}) }), !1;
 	});
 }
-async function _t(e, t) {
-	let { upload: n } = e.options, r = ht(n ? await n(t) : await mt(t));
+async function At(e, t) {
+	let { upload: n } = e.options, r = Ot(n ? await n(t) : await Dt(t));
 	if (!r.url) throw Error("URL hasil upload kosong");
 	return r;
 }
-var vt = (e, t, n) => e.emit("error", {
-	message: ge(e.strings.errorUpload, { name: t.name }),
+var jt = (e, t, n) => e.emit("error", {
+	message: Se(e.strings.errorUpload, { name: t.name }),
 	error: n
 });
-async function yt(e, t) {
-	for (let n of gt(e, t)) {
-		let t = URL.createObjectURL(n), r = `u${++ct}`;
+async function Mt(e, t) {
+	for (let n of kt(e, t)) {
+		let t = URL.createObjectURL(n), r = `u${++xt}`;
 		e.tiptap.commands.insertMediaBlock({
 			type: "image",
 			attrs: {
@@ -872,8 +982,8 @@ async function yt(e, t) {
 			}
 		});
 		try {
-			let { url: t, mediaId: i, alt: a } = await _t(e, n);
-			bt(e, r, (e, n, r) => e.setNodeMarkup(n, null, {
+			let { url: t, mediaId: i, alt: a } = await At(e, n);
+			Nt(e, r, (e, n, r) => e.setNodeMarkup(n, null, {
 				...r.attrs,
 				src: t,
 				mediaId: i,
@@ -881,23 +991,23 @@ async function yt(e, t) {
 				uploading: null
 			}));
 		} catch (t) {
-			bt(e, r, (e, t, n) => e.delete(t, t + n.nodeSize)), vt(e, n, t);
+			Nt(e, r, (e, t, n) => e.delete(t, t + n.nodeSize)), jt(e, n, t);
 		} finally {
 			URL.revokeObjectURL(t);
 		}
 	}
 }
-function bt(e, t, n, { history: r = !0 } = {}) {
-	let { state: i, view: a } = e.tiptap, o = st(i.doc, t);
+function Nt(e, t, n, { history: r = !0 } = {}) {
+	let { state: i, view: a } = e.tiptap, o = bt(i.doc, t);
 	if (o === null) return;
 	let s = i.selection instanceof h && i.selection.from === o, c = i.tr;
 	n(c, o, i.doc.nodeAt(o)), s && c.doc.nodeAt(o)?.type.name === "image" && c.setSelection(h.create(c.doc, o)), r || c.setMeta("addToHistory", !1), a.dispatch(c);
 }
-function xt(e, t) {
-	let n = Array.isArray(t) || lt(t) ? t[0] : t;
+function Pt(e, t) {
+	let n = Array.isArray(t) || St(t) ? t[0] : t;
 	if (!n || e.selectedMedia()?.kind !== "image") return;
-	if (ut(n)) return St(e, n);
-	let r = ft(n, { allowData: e.options.allowDataImages });
+	if (Ct(n)) return Ft(e, n);
+	let r = Tt(n, { allowData: e.options.allowDataImages });
 	if (!r) return e.emit("error", { message: e.strings.errorImageSrc });
 	let { size: i, ...a } = r;
 	e._updateMedia(() => ({
@@ -906,10 +1016,10 @@ function xt(e, t) {
 		uploading: null
 	}));
 }
-async function St(e, t) {
-	let [n] = gt(e, [t]);
+async function Ft(e, t) {
+	let [n] = kt(e, [t]);
 	if (!n) return;
-	let { src: r, alt: i, mediaId: a } = e.tiptap.state.selection.node.attrs, o = URL.createObjectURL(t), s = `u${++ct}`;
+	let { src: r, alt: i, mediaId: a } = e.tiptap.state.selection.node.attrs, o = URL.createObjectURL(t), s = `u${++xt}`;
 	e._updateMedia(() => ({
 		src: o,
 		alt: "",
@@ -917,8 +1027,8 @@ async function St(e, t) {
 		uploading: s
 	}));
 	try {
-		let n = await _t(e, t);
-		bt(e, s, (e, t, r) => e.setNodeMarkup(t, null, {
+		let n = await At(e, t);
+		Nt(e, s, (e, t, r) => e.setNodeMarkup(t, null, {
 			...r.attrs,
 			src: n.url,
 			mediaId: n.mediaId,
@@ -926,24 +1036,24 @@ async function St(e, t) {
 			uploading: null
 		}), { history: !1 });
 	} catch (n) {
-		bt(e, s, (e, t, n) => e.setNodeMarkup(t, null, {
+		Nt(e, s, (e, t, n) => e.setNodeMarkup(t, null, {
 			...n.attrs,
 			src: r,
 			alt: i,
 			mediaId: a,
 			uploading: null
-		}), { history: !1 }), vt(e, t, n);
+		}), { history: !1 }), jt(e, t, n);
 	} finally {
 		URL.revokeObjectURL(o);
 	}
 }
-function Ct(e, { replace: t = !1 } = {}) {
+function It(e, { replace: t = !1 } = {}) {
 	let n = e.saveSelection(), r = document.createElement("input");
 	r.type = "file", r.accept = "image/png,image/jpeg,image/gif,image/webp,image/avif", r.multiple = !t, r.addEventListener("change", () => {
-		e.restoreSelection(n), t ? xt(e, r.files) : yt(e, r.files);
+		e.restoreSelection(n), t ? Pt(e, r.files) : Mt(e, r.files);
 	}), r.click();
 }
-function wt(e, { mode: t = "insert" } = {}) {
+function Lt(e, { mode: t = "insert" } = {}) {
 	let n = t === "replace", r = n ? e.selectedMedia() : null, i = e.saveSelection(), a = !1, o = (t) => (n) => {
 		a || (a = !0, e.restoreSelection(i), t(n));
 	};
@@ -954,34 +1064,38 @@ function wt(e, { mode: t = "insert" } = {}) {
 			alt: r?.alt ?? "",
 			mediaId: r?.mediaId ?? null
 		} },
-		insert: o((t) => t != null && (n ? xt(e, t) : e.exec("image", t))),
-		pickFiles: o(() => Ct(e, { replace: n })),
+		insert: o((t) => t != null && (n ? Pt(e, t) : e.exec("image", t))),
+		pickFiles: o(() => It(e, { replace: n })),
 		cancel: o(() => {})
 	};
 }
 //#endregion
 //#region src/core/commands.js
 var T = (e) => e.tiptap, E = (e) => e.tiptap.state.selection.$from;
-function Tt(e, t) {
+function D(e, t) {
 	let n = E(e);
 	for (let e = n.depth; e > 0; e--) if (t.includes(n.node(e).type.name)) return n.node(e);
 	return null;
 }
-var D = (e) => !!Tt(e, ["listItem"]), Et = (e) => Tt(e, ["bulletList", "orderedList"])?.type.name || null, O = (e) => E(e).parent.type.name, Dt = (e, t) => (n) => T(n).commands.toggleNode(e, "paragraph", t), Ot = (e) => e.options.title && E(e).depth === 1 && E(e).index(0) === C(e.tiptap.state.doc) + 1, kt = (e) => e.options.headings[1] ?? e.options.headings[0], k = (e) => ({
+var Rt = ["listItem", "taskItem"], zt = (e) => !!D(e, Rt), Bt = (e) => D(e, Rt)?.type.name, Vt = (e) => D(e, [
+	"bulletList",
+	"orderedList",
+	"taskList"
+])?.type.name || null, Ht = (e) => !!D(e, ["table"]), O = (e) => E(e).parent.type.name, Ut = (e, t) => (n) => T(n).commands.toggleNode(e, "paragraph", t), Wt = (e) => e.options.title && E(e).depth === 1 && E(e).index(0) === C(e.tiptap.state.doc) + 1, Gt = (e) => e.options.headings[1] ?? e.options.headings[0], k = (e) => ({
 	run(t) {
 		if (!t.options.headings.includes(e)) return !1;
-		if (Ot(t) && e === kt(t)) {
+		if (Wt(t) && e === Gt(t)) {
 			if (O(t) === "subtitle") return T(t).commands.setNode("paragraph");
 			let e = E(t).index(0) === t.tiptap.state.doc.childCount - 1;
 			return T(t).chain().command(({ tr: t, state: n }) => (e && t.insert(t.doc.content.size, n.schema.nodes.paragraph.create()), !0)).setNode("subtitle").run();
 		}
-		return O(t) === "subtitle" ? T(t).commands.setNode("heading", { level: e }) : Dt("heading", {
+		return O(t) === "subtitle" ? T(t).commands.setNode("heading", { level: e }) : Ut("heading", {
 			level: e,
-			...Nt(t)
+			...Xt(t)
 		})(t);
 	},
-	active: (t) => T(t).isActive("heading", { level: e }) || O(t) === "subtitle" && e === kt(t)
-}), At = {
+	active: (t) => T(t).isActive("heading", { level: e }) || O(t) === "subtitle" && e === Gt(t)
+}), Kt = {
 	underline: ["underline"],
 	strike: ["strike"],
 	color: ["color", "highlight"],
@@ -990,34 +1104,49 @@ var D = (e) => !!Tt(e, ["listItem"]), Et = (e) => Tt(e, ["bulletList", "orderedL
 	alignLeft: ["align"],
 	alignCenter: ["align"],
 	alignRight: ["align"],
-	alignJustify: ["align"]
-}, jt = (e, t) => !At[t] || At[t].some((t) => e.includes(t)), A = (e, t) => e.options.formats.includes(t), Mt = ["paragraph", "heading"], Nt = (e) => A(e, "align") ? { textAlign: j(e) } : {};
+	alignJustify: ["align"],
+	checklist: ["checklist"],
+	table: ["table"],
+	tableAddRow: ["table"],
+	tableAddColumn: ["table"],
+	tableDeleteRow: ["table"],
+	tableDeleteColumn: ["table"],
+	tableHeader: ["table"],
+	tableDelete: ["table"]
+}, qt = [
+	"tableAddRow",
+	"tableAddColumn",
+	"tableDeleteRow",
+	"tableDeleteColumn",
+	"tableHeader",
+	"tableDelete"
+], Jt = (e, t) => !Kt[t] || Kt[t].some((t) => e.includes(t)), A = (e, t) => e.options.formats.includes(t), Yt = ["paragraph", "heading"], Xt = (e) => A(e, "align") ? { textAlign: j(e) } : {};
 function j(e) {
 	let t = E(e), n = t.depth >= 1 ? t.node(1) : t.nodeAfter;
-	return n && Mt.includes(n.type.name) && n.attrs.textAlign || null;
+	return n && Yt.includes(n.type.name) && n.attrs.textAlign || null;
 }
-function Pt(e, t) {
+function Zt(e, t) {
 	if (!A(e, "align")) return !1;
-	let n = we.includes(t) ? t : null, { state: r, view: i } = T(e), { from: a, to: o } = r.selection, s = r.tr;
-	return r.doc.nodesBetween(a, o, (e, t) => (Mt.includes(e.type.name) && e.attrs.textAlign !== n && s.setNodeMarkup(t, null, {
+	let n = Ae.includes(t) ? t : null, { state: r, view: i } = T(e), { from: a, to: o } = r.selection, s = r.tr;
+	return r.doc.nodesBetween(a, o, (e, t) => (Yt.includes(e.type.name) && e.attrs.textAlign !== n && s.setNodeMarkup(t, null, {
 		...e.attrs,
 		textAlign: n
 	}), !1)), s.docChanged && i.dispatch(s), !0;
 }
-var Ft = (e) => ({
-	run: (t) => Pt(t, e),
+var Qt = (e) => ({
+	run: (t) => Zt(t, e),
 	active: (t) => j(t) === (e === "left" ? null : e)
-}), It = (e) => ({
+}), $t = (e) => ({
 	run: (t) => A(t, e) && T(t).commands.toggleMark(e),
 	active: (t) => A(t, e) && T(t).isActive(e)
-}), Lt = (e, t) => ({
+}), en = (e, t) => ({
 	run(n, r) {
 		if (!A(n, e)) return !1;
 		let i = b(r);
 		return i ? n.options[t].includes(i) ? T(n).commands.setMark(e, { color: i }) : !1 : T(n).chain().extendMarkRange(e).unsetMark(e).run();
 	},
 	active: (t) => A(t, e) && T(t).isActive(e)
-}), Rt = [
+}), tn = [
 	"bold",
 	"italic",
 	"ul",
@@ -1025,10 +1154,10 @@ var Ft = (e) => ({
 	"codeblock",
 	"indent",
 	"outdent",
-	...Object.keys(At)
+	...Object.keys(Kt)
 ];
-function zt(e, t) {
-	if (!jt(e.options.formats, t)) return !0;
+function nn(e, t) {
+	if (!Jt(e.options.formats, t)) return !0;
 	let n = O(e);
 	return n === "title" ? ![
 		"undo",
@@ -1036,9 +1165,24 @@ function zt(e, t) {
 		"image",
 		"embed",
 		"hr"
-	].includes(t) : n === "subtitle" && Rt.includes(t);
+	].includes(t) : n === "subtitle" ? tn.includes(t) : qt.includes(t) ? !Ht(e) : Ht(e) ? [
+		"table",
+		"ul",
+		"ol",
+		"checklist",
+		"quote",
+		"codeblock",
+		"h2",
+		"h3",
+		"h4",
+		"h5",
+		"h6",
+		"image",
+		"embed",
+		"hr"
+	].includes(t) : !1;
 }
-var Bt = {
+var rn = {
 	bold: {
 		run: (e) => T(e).commands.toggleMark("bold"),
 		active: (e) => T(e).isActive("bold")
@@ -1047,41 +1191,88 @@ var Bt = {
 		run: (e) => T(e).commands.toggleMark("italic"),
 		active: (e) => T(e).isActive("italic")
 	},
-	underline: It("underline"),
-	strike: It("strike"),
+	underline: $t("underline"),
+	strike: $t("strike"),
 	color: {
-		...Lt("color", "colors"),
+		...en("color", "colors"),
 		active: (e) => A(e, "color") && T(e).isActive("color") || A(e, "highlight") && T(e).isActive("highlight")
 	},
-	highlight: Lt("highlight", "highlights"),
+	highlight: en("highlight", "highlights"),
 	align: {
 		run(e, t) {
-			if (t !== void 0) return Pt(e, t);
-			let n = [null, ...we];
-			return Pt(e, n[(n.indexOf(j(e)) + 1) % n.length]);
+			if (t !== void 0) return Zt(e, t);
+			let n = [null, ...Ae];
+			return Zt(e, n[(n.indexOf(j(e)) + 1) % n.length]);
 		},
 		active: (e) => j(e) !== null
 	},
-	alignLeft: Ft("left"),
-	alignCenter: Ft("center"),
-	alignRight: Ft("right"),
-	alignJustify: Ft("justify"),
+	alignLeft: Qt("left"),
+	alignCenter: Qt("center"),
+	alignRight: Qt("right"),
+	alignJustify: Qt("justify"),
 	h2: k(2),
 	h3: k(3),
 	h4: k(4),
 	h5: k(5),
 	h6: k(6),
 	quote: {
-		run: Dt("blockquote"),
+		run: Ut("blockquote"),
 		active: (e) => O(e) === "blockquote"
 	},
 	ul: {
 		run: (e) => T(e).commands.toggleBulletList(),
-		active: (e) => Et(e) === "bulletList"
+		active: (e) => Vt(e) === "bulletList"
 	},
 	ol: {
 		run: (e) => T(e).commands.toggleOrderedList(),
-		active: (e) => Et(e) === "orderedList"
+		active: (e) => Vt(e) === "orderedList"
+	},
+	checklist: {
+		run: (e) => T(e).commands.toggleTaskList(),
+		active: (e) => Vt(e) === "taskList"
+	},
+	table: {
+		run(e, { rows: t = 3, cols: n = 3, header: r = !0 } = {}) {
+			let i = Math.min(Math.max(Math.round(t) || 3, 1), 100), a = Math.min(Math.max(Math.round(n) || 3, 1), 30), o = (e) => ({
+				type: e,
+				content: [{ type: "paragraph" }]
+			}), s = (e) => ({
+				type: "tableRow",
+				content: Array.from({ length: a }, () => o(e))
+			}), c = Array.from({ length: i }, (e, t) => s(r && t === 0 ? "tableHeader" : "tableCell"));
+			return T(e).chain().insertMediaBlock({
+				type: "table",
+				content: c
+			}).command(({ tr: e }) => {
+				let t = e.selection.$from.before(1), n = e.doc.resolve(t).nodeBefore;
+				return n?.type.name === "table" && e.setSelection(_.near(e.doc.resolve(t - n.nodeSize + 1))), !0;
+			}).run();
+		},
+		active: () => !1
+	},
+	tableAddRow: {
+		run: (e) => T(e).commands.addRowAfter(),
+		active: () => !1
+	},
+	tableAddColumn: {
+		run: (e) => T(e).commands.addColumnAfter(),
+		active: () => !1
+	},
+	tableDeleteRow: {
+		run: (e) => T(e).commands.deleteRow(),
+		active: () => !1
+	},
+	tableDeleteColumn: {
+		run: (e) => T(e).commands.deleteColumn(),
+		active: () => !1
+	},
+	tableHeader: {
+		run: (e) => T(e).commands.toggleHeaderRow(),
+		active: (e) => D(e, ["table"])?.firstChild?.firstChild?.type.name === "tableHeader"
+	},
+	tableDelete: {
+		run: (e) => T(e).commands.deleteTable(),
+		active: () => !1
 	},
 	codeblock: {
 		run: (e) => T(e).commands.toggleCodeBlock(),
@@ -1089,9 +1280,9 @@ var Bt = {
 	},
 	paragraph: {
 		run(e) {
-			D(e) ? T(e).commands.liftListItem("listItem") : O(e) !== "title" && T(e).commands.setNode("paragraph", Nt(e));
+			zt(e) ? T(e).commands.liftListItem(Bt(e)) : O(e) !== "title" && T(e).commands.setNode("paragraph", Xt(e));
 		},
-		active: (e) => O(e) === "paragraph" && !D(e)
+		active: (e) => O(e) === "paragraph" && !zt(e)
 	},
 	link: {
 		run(e, t) {
@@ -1101,7 +1292,7 @@ var Bt = {
 					e.emit("linkrequest", { href: r || "" });
 					return;
 				}
-				if (r !== null) return Bt.unlink.run(e);
+				if (r !== null) return rn.unlink.run(e);
 				let n = e.saveSelection();
 				t = window.prompt(e.strings.promptUrl, "https://"), e.restoreSelection(n);
 			}
@@ -1113,7 +1304,7 @@ var Bt = {
 					type: "link",
 					attrs: { href: i }
 				}]
-			}) : n.commands.setMark("link", { href: i }) : n.chain().extendMarkRange("link").setMark("link", { href: i }).run() : r !== null && Bt.unlink.run(e);
+			}) : n.commands.setMark("link", { href: i }) : n.chain().extendMarkRange("link").setMark("link", { href: i }).run() : r !== null && rn.unlink.run(e);
 		},
 		active: (e) => T(e).isActive("link")
 	},
@@ -1130,12 +1321,12 @@ var Bt = {
 		run(e, t) {
 			if (t == null) {
 				if (e.listeners.imagerequest?.length) {
-					e.emit("imagerequest", wt(e));
+					e.emit("imagerequest", Lt(e));
 					return;
 				}
-				return Ct(e);
+				return It(e);
 			}
-			return dt(e, t);
+			return wt(e, t);
 		},
 		active: () => !1
 	},
@@ -1144,12 +1335,12 @@ var Bt = {
 			if (e.selectedMedia()?.kind === "image") {
 				if (t == null) {
 					if (e.listeners.imagerequest?.length) {
-						e.emit("imagerequest", wt(e, { mode: "replace" }));
+						e.emit("imagerequest", Lt(e, { mode: "replace" }));
 						return;
 					}
-					return Ct(e, { replace: !0 });
+					return It(e, { replace: !0 });
 				}
-				return e.replaceMedia(Array.isArray(t) || lt(t) ? t[0] : t);
+				return e.replaceMedia(Array.isArray(t) || St(t) ? t[0] : t);
 			}
 		},
 		active: () => !1
@@ -1189,14 +1380,14 @@ var Bt = {
 		active: () => !1
 	},
 	indent: {
-		run: (e) => D(e) && T(e).commands.sinkListItem("listItem"),
+		run: (e) => zt(e) && T(e).commands.sinkListItem(Bt(e)),
 		active: () => !1
 	},
 	outdent: {
-		run: (e) => D(e) && T(e).commands.liftListItem("listItem"),
+		run: (e) => zt(e) && T(e).commands.liftListItem(Bt(e)),
 		active: () => !1
 	}
-}, Vt = [
+}, an = [
 	{
 		find: /^(#{1,6})\s$/,
 		run: (e, t, n) => {
@@ -1223,8 +1414,20 @@ var Bt = {
 	{
 		find: /^```\s$/,
 		run: (e) => e.setNode("codeBlock")
+	},
+	{
+		find: /^\[([ xX]?)\]\s$/,
+		node: "taskList",
+		run: (e, t) => e.toggleTaskList().updateAttributes("taskItem", { checked: /x/i.test(t[1]) }),
+		inList: (e) => e.liftListItem("listItem")
 	}
-], Ht = [
+];
+function on(e) {
+	if (e.depth !== 3 || e.index(e.depth - 1) !== 0) return !1;
+	let t = e.node(e.depth - 1), n = e.node(e.depth - 2);
+	return t.type.name === "listItem" && n.type.name === "bulletList" && n.childCount === 1;
+}
+var sn = [
 	{
 		find: /\*\*([^*\s](?:[^*]*[^*\s])?)\*\*$/,
 		mark: "bold"
@@ -1242,15 +1445,14 @@ var Bt = {
 		mark: "code"
 	}
 ];
-function Ut(e, t = [2, 3]) {
-	let r = Vt.map(({ find: e, run: r }) => new n({
+function cn(e, t = [2, 3]) {
+	let r = an.filter((t) => !t.node || e.nodes[t.node]).map(({ find: e, run: r, inList: i }) => new n({
 		find: e,
-		handler: ({ state: e, range: n, match: i, chain: a }) => {
-			let o = e.doc.resolve(n.from);
-			if (o.depth !== 1 || o.parent.type.name !== "paragraph") return null;
-			r(a().deleteRange(n), i, t).run();
+		handler: ({ state: e, range: n, match: a, chain: o }) => {
+			let s = e.doc.resolve(n.from);
+			return s.parent.type.name === "paragraph" ? s.depth === 1 ? void r(o().deleteRange(n), a, t).run() : i && on(s) ? void r(i(o().deleteRange(n)), a, t).run() : null : null;
 		}
-	})), i = Ht.map(({ find: t, mark: r }) => {
+	})), i = sn.map(({ find: t, mark: r }) => {
 		let i = e.marks[r], a = c({
 			find: t,
 			type: i
@@ -1264,7 +1466,7 @@ function Ut(e, t = [2, 3]) {
 }
 //#endregion
 //#region src/core/sanitize.js
-var Wt = /* @__PURE__ */ new Set([
+var ln = /* @__PURE__ */ new Set([
 	"P",
 	"H1",
 	"H2",
@@ -1278,8 +1480,9 @@ var Wt = /* @__PURE__ */ new Set([
 	"LI",
 	"FIGURE",
 	"HR",
-	"PRE"
-]), Gt = /* @__PURE__ */ new Set(["FIGURE", "HR"]), Kt = ["wide", "full"], qt = /* @__PURE__ */ new Set([
+	"PRE",
+	"TABLE"
+]), un = /* @__PURE__ */ new Set(["FIGURE", "HR"]), dn = ["wide", "full"], fn = /* @__PURE__ */ new Set([
 	"B",
 	"I",
 	"A",
@@ -1289,7 +1492,7 @@ var Wt = /* @__PURE__ */ new Set([
 	"S",
 	"SPAN",
 	"MARK"
-]), Jt = [
+]), pn = [
 	"B",
 	"I",
 	"A",
@@ -1298,26 +1501,26 @@ var Wt = /* @__PURE__ */ new Set([
 	"S",
 	"SPAN",
 	"MARK"
-], Yt = {
+], mn = {
 	U: ["U", "underline"],
 	INS: ["U", "underline"],
 	S: ["S", "strike"],
 	STRIKE: ["S", "strike"],
 	DEL: ["S", "strike"]
-}, Xt = /* @__PURE__ */ new Set([
+}, hn = /* @__PURE__ */ new Set([
 	"P",
 	"H2",
 	"H3",
 	"H4",
 	"H5",
 	"H6"
-]), Zt = /^\d{1,20}$/, Qt = /^(on|style$|class$|srcdoc$|formaction$|xmlns|xlink)/i, $t = /* @__PURE__ */ new Set([
+]), gn = /^\d{1,20}$/, _n = /^(on|style$|class$|srcdoc$|formaction$|xmlns|xlink)/i, vn = /* @__PURE__ */ new Set([
 	"href",
 	"src",
 	"cite",
 	"action",
 	"poster"
-]), M = /* @__PURE__ */ new Set(["UL", "OL"]), en = /* @__PURE__ */ new Set(/* @__PURE__ */ "SCRIPT.STYLE.TEMPLATE.FRAME.FRAMESET.OBJECT.EMBED.APPLET.META.LINK.BASE.TITLE.HEAD.NOSCRIPT.SVG.MATH.CANVAS.FORM.INPUT.BUTTON.SELECT.OPTION.TEXTAREA.DIALOG.SOURCE.VIDEO.AUDIO.TRACK.O:P".split(".")), tn = {
+]), M = /* @__PURE__ */ new Set(["UL", "OL"]), yn = /* @__PURE__ */ new Set(["TD", "TH"]), bn = 100, xn = /^\s*\[([ xX])\]\s+/, Sn = /* @__PURE__ */ new Set(/* @__PURE__ */ "SCRIPT.STYLE.TEMPLATE.FRAME.FRAMESET.OBJECT.EMBED.APPLET.META.LINK.BASE.TITLE.HEAD.NOSCRIPT.SVG.MATH.CANVAS.FORM.INPUT.BUTTON.SELECT.OPTION.TEXTAREA.DIALOG.SOURCE.VIDEO.AUDIO.TRACK.O:P".split(".")), Cn = {
 	P: "P",
 	BLOCKQUOTE: "BLOCKQUOTE",
 	UL: "UL",
@@ -1335,7 +1538,7 @@ var Wt = /* @__PURE__ */ new Set([
 	KBD: "CODE",
 	SAMP: "CODE",
 	BR: "BR"
-}, nn = /* @__PURE__ */ new Set([
+}, wn = /* @__PURE__ */ new Set([
 	"DIV",
 	"SECTION",
 	"ARTICLE",
@@ -1359,7 +1562,7 @@ var Wt = /* @__PURE__ */ new Set([
 	"TR",
 	"BODY",
 	"HTML"
-]), N = {}, rn = /* @__PURE__ */ new Set([
+]), N = {}, Tn = /* @__PURE__ */ new Set([
 	"IMG",
 	"IFRAME",
 	"FRAME",
@@ -1371,12 +1574,12 @@ var Wt = /* @__PURE__ */ new Set([
 	"DEL",
 	"STRIKE",
 	"FONT"
-]), an = (e) => /^[a-z][a-z0-9-]*$/i.test(e);
-function on(e) {
-	let t = new Set((e.allowTags || []).filter(an).map((e) => e.toUpperCase()).filter((e) => !en.has(e) && !rn.has(e) && !Wt.has(e) && !qt.has(e) && !tn[e] && !nn.has(e))), n = {};
+]), En = (e) => /^[a-z][a-z0-9-]*$/i.test(e);
+function Dn(e) {
+	let t = new Set((e.allowTags || []).filter(En).map((e) => e.toUpperCase()).filter((e) => !Sn.has(e) && !Tn.has(e) && !ln.has(e) && !fn.has(e) && !Cn[e] && !wn.has(e))), n = {};
 	return Object.entries(e.allowAttributes || {}).forEach(([e, t]) => {
-		if (e !== "*" && !an(e)) return;
-		let r = (Array.isArray(t) ? t : []).filter((e) => /^[a-z][a-z0-9_:-]*$/i.test(e) && !Qt.test(e));
+		if (e !== "*" && !En(e)) return;
+		let r = (Array.isArray(t) ? t : []).filter((e) => /^[a-z][a-z0-9_:-]*$/i.test(e) && !_n.test(e));
 		r.length && (n[e === "*" ? "*" : e.toUpperCase()] = r.map((e) => e.toLowerCase()));
 	}), {
 		tags: t,
@@ -1385,179 +1588,237 @@ function on(e) {
 	};
 }
 var P = (e) => N.formats.includes(e);
-function sn(e) {
+function On(e) {
 	let t = [...new Set((Array.isArray(e) ? e : []).map(Number))].filter((e) => Number.isInteger(e) && e >= 2 && e <= 6).sort((e, t) => e - t);
 	return t.length ? t : [2, 3];
 }
-function cn(e) {
+function kn(e) {
 	let t = N.headings, n = Number(e[1]), r = t.filter((e) => e <= n);
 	return `H${r.length ? r[r.length - 1] : t[0]}`;
 }
 function F(e, t = {}) {
-	return !e || !String(e).trim() ? "" : ln(e, t).innerHTML;
+	return !e || !String(e).trim() ? "" : An(e, t).innerHTML;
 }
-function ln(e, t = {}) {
+function An(e, t = {}) {
 	N = {
 		allowDataImages: !0,
 		...t
-	}, N.headings = sn(t.headings), N.title = !!t.title, N.formats = De(t.formats, N.title), N.colors = Oe(t.colors, Te), N.highlights = Oe(t.highlights, Ee), N.allow = on(t);
-	let n = [...new DOMParser().parseFromString(String(e), "text/html").body.childNodes].flatMap(dn), r = document.createElement("div");
-	return r.append(...xn(n, "P")), En(r), N.title && un(r), r;
+	}, N.headings = On(t.headings), N.title = !!t.title, N.formats = Ne(t.formats, N.title), N.colors = Pe(t.colors, je), N.highlights = Pe(t.highlights, Me), N.allow = Dn(t);
+	let n = [...new DOMParser().parseFromString(String(e), "text/html").body.childNodes].flatMap(I), r = document.createElement("div");
+	return r.append(...Jn(n, "P")), er(r), N.title && jn(r), r;
 }
-function un(e) {
+function jn(e) {
 	let t = [...e.children], n = 0;
 	for (; ["FIGURE", "HR"].includes(t[n]?.tagName);) n++;
 	t[n]?.tagName !== "H1" && (n = 0);
 	let r = t[n]?.tagName === "H1" ? t[n] : null;
 	if (t.forEach((e, t) => {
-		e.tagName === "H1" && e !== r && e.replaceWith(R(cn("H1"), {}, [...e.childNodes])), e.tagName === "P" && e.classList.contains("afw-subtitle") && !(r && t === n + 1) && e.removeAttribute("class");
+		e.tagName === "H1" && e !== r && e.replaceWith(z(kn("H1"), {}, [...e.childNodes])), e.tagName === "P" && e.classList.contains("afw-subtitle") && !(r && t === n + 1) && e.removeAttribute("class");
 	}), !r) return;
 	r.textContent = ((e) => (e.querySelectorAll("br").forEach((e) => e.replaceWith(" ")), e.textContent.replace(/\s+/g, " ").trim()))(r);
 	let i = r.nextElementSibling;
-	i?.classList.contains("afw-subtitle") && (i.querySelectorAll("br").forEach((e) => e.replaceWith(" ")), i.querySelectorAll("b, i, code, u, s, span, mark").forEach(V));
+	i?.classList.contains("afw-subtitle") && (i.querySelectorAll("br").forEach((e) => e.replaceWith(" ")), i.querySelectorAll("b, i, code, u, s, span, mark").forEach(H));
 }
-function dn(e) {
+function I(e) {
 	if (e.nodeType === Node.TEXT_NODE) return [document.createTextNode(e.data)];
 	if (e.nodeType !== Node.ELEMENT_NODE) return [];
 	let t = e.tagName.toUpperCase(), n = (e.getAttribute("style") || "").toLowerCase();
-	if (en.has(t) || /display\s*:\s*none/.test(n) || /mso-list\s*:\s*ignore/.test(n)) return [];
-	if (t === "IMG") return vn(e);
-	if (t === "P" && N.title && e.classList.contains("afw-subtitle")) return [R("P", { class: "afw-subtitle" }, B([...e.childNodes].flatMap(dn)))];
+	if (Sn.has(t) || /display\s*:\s*none/.test(n) || /mso-list\s*:\s*ignore/.test(n)) return [];
+	if (t === "IMG") return Gn(e);
+	if (t === "P" && N.title && e.classList.contains("afw-subtitle")) return [z("P", { class: "afw-subtitle" }, V([...e.childNodes].flatMap(I)))];
 	if (t === "IFRAME") {
 		let t = v(e.getAttribute("src"));
-		return t ? [yn(t)] : [];
+		return t ? [Kn(t)] : [];
 	}
-	if (t === "HR") return [R("HR")];
-	if (t === "PRE") return _n(e);
-	let r = [...e.childNodes].flatMap(dn);
-	if (t === "FIGCAPTION") return [R("FIGCAPTION", {}, B(r))];
-	if (t === "FIGURE") return bn(e, r);
+	if (t === "HR") return [z("HR")];
+	if (t === "PRE") return Wn(e);
+	if (t === "TABLE" && P("table")) return Ln(e);
+	let r = [...e.childNodes].flatMap(I);
+	if (t === "FIGCAPTION") return [z("FIGCAPTION", {}, V(r))];
+	if (t === "FIGURE") return qn(e, r);
 	if (t === "B" && /font-weight\s*:\s*(normal|400)/.test(n)) return r;
 	if (t === "TD" || t === "TH") return [...r, document.createTextNode(" ")];
-	if (N.allow.tags.has(t)) return z(t, r, I(e, t));
-	if (Yt[t]) {
-		let [i, a] = Yt[t];
-		return pn(P(a) ? z(i, r) : r, e, n);
+	if (N.allow.tags.has(t)) return B(t, r, L(e, t));
+	if (mn[t]) {
+		let [i, a] = mn[t];
+		return Bn(P(a) ? B(i, r) : r, e, n);
 	}
 	if (t === "MARK") {
 		if (!P("highlight")) return r;
-		let t = fn(x(n, "background-color") || e.getAttribute("data-color"), N.highlights);
-		return z("MARK", r, t ? { style: `background-color: ${t}` } : {});
+		let t = zn(x(n, "background-color") || e.getAttribute("data-color"), N.highlights);
+		return B("MARK", r, t ? { style: `background-color: ${t}` } : {});
 	}
-	let i = t === "H1" && N.title ? "H1" : /^H[1-6]$/.test(t) ? cn(t) : tn[t] || (nn.has(t) ? "P" : null);
-	if (!i) return pn(r, e, n);
+	let i = t === "H1" && N.title ? "H1" : /^H[1-6]$/.test(t) ? kn(t) : Cn[t] || (wn.has(t) ? "P" : null);
+	if (!i) return Bn(r, e, n);
 	if (i === "BR") return [document.createElement("br")];
 	if (i === "A") {
 		let t = S(e.getAttribute("href"));
-		return t ? z("A", r, {
+		return t ? B("A", r, {
 			href: t,
-			...I(e, "A")
+			...L(e, "A")
 		}) : r;
 	}
-	return qt.has(i) ? z(i, r, I(e, i)) : Cn(i, r, mn(e, i));
+	return fn.has(i) ? B(i, r, L(e, i)) : i === "LI" && P("checklist") ? [Nn(e, Xn("LI", r, Vn(e, "LI"))[0])] : Xn(i, r, Vn(e, i));
 }
-function fn(e, t) {
+function Mn(e) {
+	let t = e.getAttribute("data-checked");
+	if (t !== null) return t === "" || t === "true";
+	let n = e.getAttribute("aria-checked");
+	if (n === "true" || n === "false") return n === "true";
+	let r = [...e.querySelectorAll("input")].find((t) => /^checkbox$/i.test(t.getAttribute("type")) && t.closest("li") === e);
+	return r ? r.hasAttribute("checked") : null;
+}
+function Nn(e, t) {
+	let n = Mn(e), r = nr(t).find((e) => e.nodeType !== Node.TEXT_NODE || e.data.trim()), i = r?.nodeType === Node.TEXT_NODE && r.data.match(xn);
+	return i && (r.data = r.data.slice(i[0].length), n === null && (n = i[1] !== " ")), n !== null && t.setAttribute("data-checked", String(n)), t;
+}
+function Pn(e) {
+	if (!P("checklist") || ![...e.children].some((e) => e.hasAttribute("data-checked"))) return e;
+	let t = e.tagName === "UL" ? e : z("UL", {}, [...e.childNodes]);
+	return t.setAttribute("data-type", "taskList"), [...t.children].forEach((e) => e.hasAttribute("data-checked") || e.setAttribute("data-checked", "false")), t;
+}
+function Fn(e) {
+	let t = [...e.children], n = (e) => e.tagName === "TR" ? [e] : [...e.children].filter((e) => e.tagName === "TR");
+	return [
+		...t.filter((e) => e.tagName === "THEAD"),
+		...t.filter((e) => ["TBODY", "TR"].includes(e.tagName)),
+		...t.filter((e) => e.tagName === "TFOOT")
+	].flatMap(n);
+}
+var In = (e, t) => {
+	let n = Number(e.getAttribute(t));
+	return Number.isInteger(n) && n > 1 ? Math.min(n, bn) : 1;
+};
+function Ln(e) {
+	let t = [], n = [...e.children].find((e) => e.tagName === "CAPTION");
+	n && t.push(...Jn(V([...n.childNodes].flatMap(I)), "P"));
+	let r = Fn(e).filter((e) => !/display\s*:\s*none/i.test(e.getAttribute("style") || "")).map((e) => [...e.children].filter((e) => yn.has(e.tagName))).filter((e) => e.length);
+	if (!r.length) return t;
+	let i = r.map(() => 0), a = r.map((e, t) => e.map((e) => {
+		let n = In(e, "colspan"), a = Math.min(In(e, "rowspan"), r.length - t);
+		for (let e = 1; e < a; e++) i[t + e] += n;
+		i[t] += n;
+		let o = {
+			...n > 1 && { colspan: n },
+			...a > 1 && { rowspan: a }
+		}, s = V([...e.childNodes].flatMap(I));
+		return z(e.tagName, o, Bn(s, e, (e.getAttribute("style") || "").toLowerCase()));
+	})), o = Math.max(...i), s = z("TBODY");
+	return a.forEach((e, t) => {
+		let n = e.every((e) => e.tagName === "TH") ? "TH" : "TD";
+		for (let r = i[t]; r < o; r++) e.push(z(n));
+		s.append(z("TR", {}, e));
+	}), t.push(z("TABLE", {}, [s])), t;
+}
+function Rn(e) {
+	return Fn(e).flatMap((e, t) => [...t ? [document.createElement("br")] : [], ...[...e.children].filter((e) => yn.has(e.tagName)).flatMap((e, t) => [...t ? [document.createTextNode(" ")] : [], ...V([...e.childNodes])])]);
+}
+function zn(e, t) {
 	let n = b(e);
 	return n && t.includes(n) ? n : null;
 }
-function pn(e, t, n) {
+function Bn(e, t, n) {
 	let r = e;
-	/font-style\s*:\s*italic/.test(n) && (r = z("I", r)), /font-weight\s*:\s*(bold|bolder|[6-9]00)/.test(n) && (r = z("B", r));
+	/font-style\s*:\s*italic/.test(n) && (r = B("I", r)), /font-weight\s*:\s*(bold|bolder|[6-9]00)/.test(n) && (r = B("B", r));
 	let i = `${x(n, "text-decoration")} ${x(n, "text-decoration-line")}`;
-	P("underline") && /underline/.test(i) && (r = z("U", r)), P("strike") && /line-through/.test(i) && (r = z("S", r));
-	let a = P("color") && fn(x(n, "color") || (t.tagName === "FONT" ? t.getAttribute("color") : ""), N.colors);
-	a && (r = z("SPAN", r, { style: `color: ${a}` }));
-	let o = P("highlight") && fn(x(n, "background-color"), N.highlights);
-	return o && (r = z("MARK", r, { style: `background-color: ${o}` })), r;
+	P("underline") && /underline/.test(i) && (r = B("U", r)), P("strike") && /line-through/.test(i) && (r = B("S", r));
+	let a = P("color") && zn(x(n, "color") || (t.tagName === "FONT" ? t.getAttribute("color") : ""), N.colors);
+	a && (r = B("SPAN", r, { style: `color: ${a}` }));
+	let o = P("highlight") && zn(x(n, "background-color"), N.highlights);
+	return o && (r = B("MARK", r, { style: `background-color: ${o}` })), r;
 }
-function I(e, t) {
+function L(e, t) {
 	let { attributes: n, classes: r } = N.allow, i = {};
 	[...n[t] || [], ...n["*"] || []].forEach((t) => {
 		if (!e.hasAttribute(t)) return;
-		let n = $t.has(t) ? S(e.getAttribute(t)) : e.getAttribute(t);
+		let n = vn.has(t) ? S(e.getAttribute(t)) : e.getAttribute(t);
 		n !== null && n !== "" && (i[t] = n);
 	});
 	let a = [...e.classList || []].filter((e) => r.has(e));
 	return a.length && (i.class = a.join(" ")), i;
 }
-function mn(e, t) {
-	let n = I(e, t), r = Xt.has(t) && P("align") ? ke(e) : null;
+function Vn(e, t) {
+	let n = L(e, t), r = hn.has(t) && P("align") ? Fe(e) : null;
 	return r && (n.class = [`afw-align-${r}`, n.class].filter(Boolean).join(" ")), n;
 }
-var L = (e) => e.nodeType === Node.ELEMENT_NODE && Wt.has(e.tagName), hn = (e) => e.nodeType === Node.ELEMENT_NODE && Gt.has(e.tagName);
-function gn(e) {
+var R = (e) => e.nodeType === Node.ELEMENT_NODE && ln.has(e.tagName), Hn = (e) => e.nodeType === Node.ELEMENT_NODE && un.has(e.tagName);
+function Un(e) {
 	let t = e.cloneNode(!0);
 	return t.querySelectorAll("br").forEach((e) => e.replaceWith("\n")), t.textContent.replace(/\u200b/g, "").replace(/\r\n?/g, "\n").replace(/\n+$/, "");
 }
-function _n(e) {
-	let t = gn(e);
-	return t.trim() ? [R("PRE", {}, [R("CODE", {}, [document.createTextNode(t)])])] : [];
+function Wn(e) {
+	let t = Un(e);
+	return t.trim() ? [z("PRE", {}, [z("CODE", {}, [document.createTextNode(t)])])] : [];
 }
-function vn(e) {
-	let t = Ce(e.getAttribute("src") || e.getAttribute("data-src"), { allowData: N.allowDataImages });
+function Gn(e) {
+	let t = ke(e.getAttribute("src") || e.getAttribute("data-src"), { allowData: N.allowDataImages });
 	if (!t) return [];
 	let n = (e.getAttribute("alt") || "").trim(), r = (e.getAttribute("data-media-id") || "").trim();
-	return [R("FIGURE", {}, [R("IMG", {
+	return [z("FIGURE", {}, [z("IMG", {
 		src: t,
 		alt: n,
-		...Zt.test(r) && { "data-media-id": r },
-		...I(e, "IMG")
+		...gn.test(r) && { "data-media-id": r },
+		...L(e, "IMG")
 	})])];
 }
-function yn(e) {
-	return R("FIGURE", { "data-embed": e.provider }, [Se(e)]);
+function Kn(e) {
+	return z("FIGURE", { "data-embed": e.provider }, [Oe(e)]);
 }
-function bn(e, t) {
+function qn(e, t) {
 	let n = t.filter((e) => e.nodeType === Node.ELEMENT_NODE && e.tagName === "FIGURE"), r = t.filter((e) => e.nodeType === Node.ELEMENT_NODE && e.tagName === "FIGCAPTION");
-	if (!n.length) return xn(r.flatMap((e) => [...e.childNodes]), "P");
+	if (!n.length) return Jn(r.flatMap((e) => [...e.childNodes]), "P");
 	let [i, ...a] = n, o = e.getAttribute("data-size");
-	return Kt.includes(o) && i.setAttribute("data-size", o), r.length && i.append(R("FIGCAPTION", {}, r.flatMap((e) => [...e.childNodes]))), [i, ...a];
+	return dn.includes(o) && i.setAttribute("data-size", o), r.length && i.append(z("FIGCAPTION", {}, r.flatMap((e) => [...e.childNodes]))), [i, ...a];
 }
-function R(e, t = {}, n = []) {
+function z(e, t = {}, n = []) {
 	let r = document.createElement(e);
 	return Object.entries(t).forEach(([e, t]) => r.setAttribute(e, t)), r.append(...n), r;
 }
-function xn(e, t, n = {}) {
+function Jn(e, t, n = {}) {
 	let r = [], i = [], a = () => {
-		i.length && r.push(R(t, n, i)), i = [];
+		i.length && r.push(z(t, n, i)), i = [];
 	};
 	return e.forEach((e) => {
-		L(e) ? (a(), r.push(e)) : i.push(e);
+		R(e) ? (a(), r.push(e)) : i.push(e);
 	}), a(), r;
 }
-function z(e, t, n = {}) {
-	if (!t.some(L)) return [R(e, n, t)];
+function B(e, t, n = {}) {
+	if (!t.some(R)) return [z(e, n, t)];
 	let r = [], i = [], a = () => {
-		i.length && r.push(R(e, n, i)), i = [];
+		i.length && r.push(z(e, n, i)), i = [];
 	};
 	return t.forEach((t) => {
-		L(t) ? (a(), Sn(t, e, n), r.push(t)) : i.push(t);
+		R(t) ? (a(), Yn(t, e, n), r.push(t)) : i.push(t);
 	}), a(), r;
 }
-function Sn(e, t, n) {
-	if (Gt.has(e.tagName)) return;
+function Yn(e, t, n) {
+	if (un.has(e.tagName)) return;
+	if (e.tagName === "TABLE") {
+		e.querySelectorAll("td, th").forEach((e) => e.replaceChildren(...B(t, [...e.childNodes], n)));
+		return;
+	}
 	if (M.has(e.tagName)) {
-		[...e.children].forEach((e) => Sn(e, t, n));
+		[...e.children].forEach((e) => Yn(e, t, n));
 		return;
 	}
 	let r = [...e.childNodes];
-	e.replaceChildren(...z(t, r.filter((e) => !L(e)), n)), r.filter(L).forEach((r) => {
-		Sn(r, t, n), e.append(r);
+	e.replaceChildren(...B(t, r.filter((e) => !R(e)), n)), r.filter(R).forEach((r) => {
+		Yn(r, t, n), e.append(r);
 	});
 }
-function B(e, { keepLists: t = !1 } = {}) {
+function V(e, { keepLists: t = !1 } = {}) {
 	let n = [], r = !1;
 	return e.forEach((e) => {
-		if (hn(e)) n.length && (r = !0);
-		else if (e.nodeType === Node.ELEMENT_NODE && e.tagName === "PRE") n.length && n.push(document.createElement("br")), n.push(R("CODE", {}, [e.textContent.replace(/\n/g, " ")])), r = !0;
+		if (Hn(e)) n.length && (r = !0);
+		else if (e.nodeType === Node.ELEMENT_NODE && e.tagName === "PRE") n.length && n.push(document.createElement("br")), n.push(z("CODE", {}, [e.textContent.replace(/\n/g, " ")])), r = !0;
 		else if (t && e.nodeType === Node.ELEMENT_NODE && M.has(e.tagName)) n.push(e), r = !1;
-		else if (L(e)) {
-			let t = M.has(e.tagName) ? [...e.children].flatMap((e, t) => [...t ? [document.createElement("br")] : [], ...B([...e.childNodes])]) : B([...e.childNodes]);
+		else if (R(e)) {
+			let t = e.tagName === "TABLE" ? Rn(e) : M.has(e.tagName) ? [...e.children].flatMap((e, t) => [...t ? [document.createElement("br")] : [], ...V([...e.childNodes])]) : V([...e.childNodes]);
 			n.length && n.push(document.createElement("br")), n.push(...t), r = !0;
 		} else r && (e.nodeType !== Node.TEXT_NODE || e.data.trim()) && (n.push(document.createElement("br")), r = !1), n.push(e);
 	}), n;
 }
-function Cn(e, t, n = {}) {
+function Xn(e, t, n = {}) {
 	switch (e) {
 		case "P":
 		case "H1":
@@ -1565,30 +1826,30 @@ function Cn(e, t, n = {}) {
 		case "H3":
 		case "H4":
 		case "H5":
-		case "H6": return xn(t, e, n);
-		case "BLOCKQUOTE": return [R("BLOCKQUOTE", n, B(t))];
-		case "LI": return [R("LI", n, B(t, { keepLists: !0 }))];
+		case "H6": return Jn(t, e, n);
+		case "BLOCKQUOTE": return [z("BLOCKQUOTE", n, V(t))];
+		case "LI": return [z("LI", n, V(t, { keepLists: !0 }))];
 		case "UL":
 		case "OL": {
-			let r = R(e, n), i = [], a = () => {
-				i.some((e) => e.nodeType !== Node.TEXT_NODE || e.data.trim()) && r.append(R("LI", {}, i)), i = [];
+			let r = z(e, n), i = [], a = () => {
+				i.some((e) => e.nodeType !== Node.TEXT_NODE || e.data.trim()) && r.append(z("LI", {}, i)), i = [];
 			};
 			return t.forEach((e) => {
-				if (!L(e)) return i.push(e);
-				a(), e.tagName === "LI" ? r.append(e) : M.has(e.tagName) ? (r.lastElementChild || r.appendChild(R("LI"))).append(e) : r.append(R("LI", {}, B([e])));
-			}), a(), [r];
+				if (!R(e)) return i.push(e);
+				a(), e.tagName === "LI" ? r.append(e) : M.has(e.tagName) ? (r.lastElementChild || r.appendChild(z("LI"))).append(e) : r.append(z("LI", {}, V([e])));
+			}), a(), [Pn(r)];
 		}
 		default: return t;
 	}
 }
-var wn = "h1, h2, h3, h4, h5, h6", Tn = `p, ${wn}, blockquote, li, figcaption`;
-function En(e) {
-	Dn(e), e.querySelectorAll(Tn).forEach(kn), An(e), e.querySelectorAll(Tn).forEach(jn), Mn(e), Nn(e), In(e), e.normalize();
+var Zn = "h1, h2, h3, h4, h5, h6", Qn = `p, ${Zn}, blockquote, li, figcaption`, $n = `${Qn}, td, th`;
+function er(e) {
+	tr(e), e.querySelectorAll($n).forEach(rr), ir(e), e.querySelectorAll($n).forEach(ar), or(e), sr(e), cr(e), dr(e), e.normalize();
 }
-function V(e) {
+function H(e) {
 	e.replaceWith(...e.childNodes);
 }
-function Dn(e) {
+function tr(e) {
 	[
 		"B",
 		"I",
@@ -1597,18 +1858,18 @@ function Dn(e) {
 		"U",
 		"S"
 	].forEach((t) => {
-		e.querySelectorAll(`${t} ${t}`).forEach(V);
-	}), e.querySelectorAll("a u").forEach(V), e.querySelectorAll(wn.split(", ").map((e) => `${e} b`).join(", ")).forEach(V);
+		e.querySelectorAll(`${t} ${t}`).forEach(H);
+	}), e.querySelectorAll("a u").forEach(H), e.querySelectorAll(Zn.split(", ").map((e) => `${e} b`).join(", ")).forEach(H);
 }
-function On(e) {
+function nr(e) {
 	let t = document.createTreeWalker(e, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, { acceptNode(e) {
 		return e.nodeType === Node.ELEMENT_NODE && M.has(e.tagName) ? NodeFilter.FILTER_REJECT : e.nodeType === Node.TEXT_NODE || e.tagName === "BR" ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
 	} }), n = [];
 	for (; t.nextNode();) n.push(t.currentNode);
 	return n;
 }
-function kn(e) {
-	let t = On(e), n = !0;
+function rr(e) {
+	let t = nr(e), n = !0;
 	t.forEach((e) => {
 		if (e.nodeType !== Node.TEXT_NODE) {
 			n = !0;
@@ -1623,44 +1884,51 @@ function kn(e) {
 		n.nodeType === Node.TEXT_NODE ? (r && (n.data = n.data.replace(/ +$/, "")), n.data && (r = !1)) : r = !0;
 	}
 }
-function An(e) {
+function ir(e) {
 	let t = !0;
-	for (; t;) t = !1, e.querySelectorAll(Pn()).forEach((e) => {
-		!e.textContent && !e.querySelector("br") ? (e.remove(), t = !0) : !e.textContent.trim() && !e.querySelector("br") && e.tagName !== "A" && (V(e), t = !0);
+	for (; t;) t = !1, e.querySelectorAll(lr()).forEach((e) => {
+		!e.textContent && !e.querySelector("br") ? (e.remove(), t = !0) : !e.textContent.trim() && !e.querySelector("br") && e.tagName !== "A" && (H(e), t = !0);
 	});
 }
-function jn(e) {
-	let t = On(e).filter((e) => e.nodeType !== Node.TEXT_NODE || e.data), n = 0;
+function ar(e) {
+	let t = nr(e).filter((e) => e.nodeType !== Node.TEXT_NODE || e.data), n = 0;
 	for (; n < t.length && t[n].nodeName === "BR";) t[n++].remove();
 	let r = t.length - 1;
 	for (; r >= n && t[r].nodeName === "BR";) t[r--].remove();
 	for (let e = n + 1; e <= r; e++) t[e].nodeName === "BR" && t[e - 1].nodeName === "BR" && t[e].remove();
 }
-function Mn(e) {
-	[...e.querySelectorAll(`${Tn}, ul, ol`)].reverse().forEach((e) => {
-		let t = On(e).some((e) => e.nodeType === Node.TEXT_NODE && e.data.trim()), n = M.has(e.tagName) ? !!e.querySelector("li") : !!e.querySelector("ul, ol");
+function or(e) {
+	[...e.querySelectorAll(`${Qn}, ul, ol`)].reverse().forEach((e) => {
+		let t = nr(e).some((e) => e.nodeType === Node.TEXT_NODE && e.data.trim()), n = M.has(e.tagName) ? !!e.querySelector("li") : !!e.querySelector("ul, ol");
 		!t && !n && e.remove();
 	});
 }
-function Nn(e) {
+function sr(e) {
 	e.querySelectorAll("figure, hr").forEach((t) => {
 		if (t.parentNode !== e) return t.remove();
 		t.tagName === "FIGURE" && !t.querySelector(":scope > img, :scope > iframe") && t.remove();
 	}), e.querySelectorAll("img, iframe, figcaption").forEach((e) => {
 		e.parentNode?.tagName !== "FIGURE" && e.remove();
 	}), e.querySelectorAll("pre").forEach((t) => {
-		t.parentNode !== e && t.replaceWith(R("CODE", {}, [t.textContent]));
+		t.parentNode !== e && t.replaceWith(z("CODE", {}, [t.textContent]));
 	});
 }
-var Pn = () => [...Jt, ...N.allow.tags].join(", "), Fn = (e, t) => e.attributes.length === t.attributes.length && [...e.attributes].every((e) => t.getAttribute(e.name) === e.value);
-function In(e) {
-	e.querySelectorAll(Pn()).forEach((t) => {
+function cr(e) {
+	e.querySelectorAll("li[data-checked]").forEach((e) => {
+		e.parentNode?.getAttribute("data-type") !== "taskList" && e.removeAttribute("data-checked");
+	}), e.querySelectorAll("ul[data-type]").forEach((e) => {
+		(e.getAttribute("data-type") !== "taskList" || !P("checklist")) && e.removeAttribute("data-type");
+	});
+}
+var lr = () => [...pn, ...N.allow.tags].join(", "), ur = (e, t) => e.attributes.length === t.attributes.length && [...e.attributes].every((e) => t.getAttribute(e.name) === e.value);
+function dr(e) {
+	e.querySelectorAll(lr()).forEach((t) => {
 		if (!e.contains(t)) return;
 		let n = t.nextSibling;
-		for (; n && n.nodeType === Node.ELEMENT_NODE && n.tagName === t.tagName && Fn(n, t);) t.append(...n.childNodes), n.remove(), n = t.nextSibling;
+		for (; n && n.nodeType === Node.ELEMENT_NODE && n.tagName === t.tagName && ur(n, t);) t.append(...n.childNodes), n.remove(), n = t.nextSibling;
 	});
 }
-function Ln(e) {
+function fr(e) {
 	return String(e).replace(/[&<>"']/g, (e) => ({
 		"&": "&amp;",
 		"<": "&lt;",
@@ -1669,13 +1937,13 @@ function Ln(e) {
 		"'": "&#39;"
 	})[e]);
 }
-function Rn(e) {
+function pr(e) {
 	let t = String(e || "").replace(/\r\n?/g, "\n").trim();
-	return t ? t.split(/\n\s*\n/).map((e) => `<p>${Ln(e.trim()).replace(/\n/g, "<br>")}</p>`).join("") : "";
+	return t ? t.split(/\n\s*\n/).map((e) => `<p>${fr(e.trim()).replace(/\n/g, "<br>")}</p>`).join("") : "";
 }
 //#endregion
 //#region src/core/model.js
-var zn = {}, Bn = (e = !1) => zn[e] ||= s(tt({
+var mr = {}, hr = (e = !1) => mr[e] ||= s(mt({
 	headings: [
 		2,
 		3,
@@ -1685,18 +1953,18 @@ var zn = {}, Bn = (e = !1) => zn[e] ||= s(tt({
 	],
 	title: e
 }));
-function Vn(e, t = {}) {
+function gr(e, t = {}) {
 	let n = F(e, {
 		...t,
-		headings: sn(t.headings)
+		headings: On(t.headings)
 	});
-	return n ? a(Qe(n, !!t.title), t.schema || Bn(!!t.title)).toJSON() : {
+	return n ? a(dt(n, !!t.title), t.schema || hr(!!t.title)).toJSON() : {
 		type: "doc",
 		content: []
 	};
 }
-function Hn(e, t = {}) {
-	let n = t.schema || Bn(!!t.title), r = Un(e, n);
+function _r(e, t = {}) {
+	let n = t.schema || hr(!!t.title), r = vr(e, n);
 	if (!r || r.type !== "doc" || !r.content?.length) return "";
 	try {
 		return F(o(p.fromJSON(n, r).content, n), t);
@@ -1704,11 +1972,11 @@ function Hn(e, t = {}) {
 		return "";
 	}
 }
-function Un(e, t) {
+function vr(e, t) {
 	if (!e || typeof e != "object" || !t.nodes[e.type]) return null;
 	if (e.type === "text") {
 		if (typeof e.text != "string" || !e.text) return null;
-		let n = Array.isArray(e.marks) ? e.marks.filter((e) => e && t.marks[e.type]).map(Wn) : [];
+		let n = Array.isArray(e.marks) ? e.marks.filter((e) => e && t.marks[e.type]).map(yr) : [];
 		return {
 			type: "text",
 			text: e.text,
@@ -1716,15 +1984,15 @@ function Un(e, t) {
 		};
 	}
 	let n = { type: e.type };
-	return e.attrs && typeof e.attrs == "object" && (n.attrs = { ...e.attrs }), Array.isArray(e.content) && (n.content = e.content.map((e) => Un(e, t)).filter(Boolean)), n;
+	return e.attrs && typeof e.attrs == "object" && (n.attrs = { ...e.attrs }), Array.isArray(e.content) && (n.content = e.content.map((e) => vr(e, t)).filter(Boolean)), n;
 }
-var Wn = (e) => ({
+var yr = (e) => ({
 	type: e.type,
 	...e.attrs && typeof e.attrs == "object" && { attrs: { ...e.attrs } }
 });
 //#endregion
 //#region src/core/slug.js
-function Gn(e, { maxLength: t = 80 } = {}) {
+function br(e, { maxLength: t = 80 } = {}) {
 	let n = String(e ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/['’`]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 	if (n.length <= t) return n;
 	let r = n.slice(0, t + 1), i = r.lastIndexOf("-");
@@ -1732,7 +2000,7 @@ function Gn(e, { maxLength: t = 80 } = {}) {
 }
 //#endregion
 //#region src/core/editor.js
-var Kn = {
+var xr = {
 	content: "",
 	lang: "en",
 	strings: {},
@@ -1744,24 +2012,24 @@ var Kn = {
 	pasteAsPlainText: !1,
 	markdown: !0,
 	slash: !0,
-	blocks: _e,
+	blocks: Ce,
 	headings: [2, 3],
 	title: !1,
 	formats: null,
-	colors: Te,
-	highlights: Ee,
+	colors: je,
+	highlights: Me,
 	extensions: [],
 	sanitize: null,
 	upload: null,
 	maxImageSize: 5242880,
 	allowDataImages: !0
-}, qn = {
+}, Sr = {
 	open: !1,
 	query: "",
 	items: [],
 	index: 0,
 	rect: null
-}, Jn = [
+}, Cr = [
 	{
 		code: "KeyB",
 		command: "bold"
@@ -1853,18 +2121,18 @@ var Kn = {
 		alt: !0,
 		command: "codeblock"
 	}
-], Yn = "  ", H = (e) => e.type.name === "image" || e.type.name === "embed";
-function Xn(e) {
+], wr = "  ", U = (e) => e.type.name === "image" || e.type.name === "embed";
+function Tr(e) {
 	let t = !1;
 	return e.descendants((e) => !t && ((e.isText && e.text.trim() || w(e)) && (t = !0), !t)), t;
 }
-var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && e.firstChild.content.size === 0, Qn = class {
+var Er = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && e.firstChild.content.size === 0, Dr = class {
 	constructor(e, t = {}) {
 		if (!e) throw Error("[afwrite] Elemen editor tidak ditemukan.");
 		this.el = e, this.options = {
-			...Kn,
+			...xr,
 			...t
-		}, this.options.headings = sn(this.options.headings), this.options.formats = De(this.options.formats, !!this.options.title), this.options.colors = Oe(this.options.colors, Te), this.options.highlights = Oe(this.options.highlights, Ee), this.strings = he(this.options.lang, this.options.strings), this.readOnly = !1, this.listeners = {}, this.commands = Bt, this.slash = { ...qn }, this._setup(this.options.content || e.innerHTML);
+		}, this.options.headings = On(this.options.headings), this.options.formats = Ne(this.options.formats, !!this.options.title), this.options.colors = Pe(this.options.colors, je), this.options.highlights = Pe(this.options.highlights, Me), this.strings = xe(this.options.lang, this.options.strings), this.readOnly = !1, this.listeners = {}, this.commands = rn, this.slash = { ...Sr }, this._setup(this.options.content || e.innerHTML);
 	}
 	exec(e, ...t) {
 		if (this.readOnly) return;
@@ -1873,7 +2141,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		return n ? (this.hasFocus() || (this._selectedMediaNode() ? this.tiptap.view.focus() : this.focus()), this._syncSelection(), !this.isDisabled(e) && n.run(this, ...t)) : console.warn(`[afwrite] Perintah tidak dikenal: ${e}`);
 	}
 	isDisabled(e) {
-		return this.hasFocus() && zt(this, e);
+		return this.hasFocus() && nn(this, e);
 	}
 	disabledState() {
 		return Object.fromEntries(Object.keys(this.commands).map((e) => [e, this.isDisabled(e)]));
@@ -1893,11 +2161,11 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		return !!this.tiptap.view?.hasFocus();
 	}
 	isEmpty() {
-		return !Xn(this.tiptap.state.doc);
+		return !Tr(this.tiptap.state.doc);
 	}
 	normalizeHTML(e) {
 		let t = this._parse(F(e, this._sanitizeOptions()));
-		return Xn(t) ? F(o(t.content, this.tiptap.schema), this._sanitizeOptions()) : "";
+		return Tr(t) ? F(o(t.content, this.tiptap.schema), this._sanitizeOptions()) : "";
 	}
 	formatValues() {
 		if (!this.hasFocus()) return {
@@ -1929,7 +2197,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 	}
 	getText() {
 		let e = [];
-		return this.tiptap.state.doc.descendants((t) => H(t) ? !1 : !t.isTextblock || (e.push(t.textBetween(0, t.content.size, "\n", "\n")), !1)), e.join("\n");
+		return this.tiptap.state.doc.descendants((t) => U(t) ? !1 : !t.isTextblock || (e.push(t.textBetween(0, t.content.size, "\n", "\n")), !1)), e.join("\n");
 	}
 	stats() {
 		let e = (this.getText().match(/\S+/g) || []).length;
@@ -1940,7 +2208,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 	}
 	insertHTML(e) {
 		this._syncSelection();
-		let t = ln(e, {
+		let t = An(e, {
 			...this._sanitizeOptions(),
 			title: !1
 		});
@@ -1950,13 +2218,13 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		if (i.childCount === 1 && i.firstChild.type.name === "paragraph") {
 			let t = new DOMParser().parseFromString(String(e), "text/html").body.textContent, a = i.firstChild.content;
 			/^\s/.test(t) && (a = f.from(n.schema.text(" ")).append(a)), /\s$/.test(t) && (a = a.append(f.from(n.schema.text(" ")))), r.dispatch(n.tr.replaceSelection(new m(a, 0, 0)).scrollIntoView());
-		} else i = nr(i), r.dispatch(n.tr.replaceSelection(m.maxOpen(i)).scrollIntoView());
+		} else i = jr(i), r.dispatch(n.tr.replaceSelection(m.maxOpen(i)).scrollIntoView());
 	}
 	insertText(e) {
 		this._syncSelection();
 		let t = String(e || "").replace(/\r\n?/g, "\n");
 		if (t) {
-			if (t.includes("\n")) this.insertHTML(Rn(t));
+			if (t.includes("\n")) this.insertHTML(pr(t));
 			else {
 				this.hasFocus() || this.focus();
 				let { state: e, view: n } = this.tiptap;
@@ -1980,7 +2248,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 	selectionRect() {
 		let { view: e, state: t } = this.tiptap, { from: n, to: r, empty: i } = t.selection;
 		if (!i && e.hasFocus()) {
-			let e = rr();
+			let e = Mr();
 			if (e && this.el.contains(e.startContainer)) {
 				let t = e.getBoundingClientRect();
 				if (t.width || t.height) return t;
@@ -2005,7 +2273,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 				caption: n.textContent.trim(),
 				mediaId: n.attrs.mediaId
 			}), !1;
-			if (H(n) || n.type.name === "codeBlock") return !1;
+			if (U(n) || n.type.name === "codeBlock") return !1;
 			if (n.isTextblock) {
 				let t = n.textBetween(0, n.content.size, " ", " ").replace(/\s+/g, " ").trim();
 				return t && e.push(t), !1;
@@ -2016,17 +2284,17 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 			image: t,
 			title: n,
 			subtitle: e[1] || "",
-			slug: Gn(n)
+			slug: br(n)
 		};
 	}
 	getJSON() {
-		return Vn(this.getHTML(), {
+		return gr(this.getHTML(), {
 			...this._sanitizeOptions(),
 			schema: this.tiptap.schema
 		});
 	}
 	setJSON(e, t) {
-		this.setHTML(Hn(e, {
+		this.setHTML(_r(e, {
 			...this._sanitizeOptions(),
 			schema: this.tiptap.schema
 		}), t);
@@ -2039,7 +2307,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		this.draft = null, this.clearDraft(), this._saveDraft();
 	}
 	clearDraft() {
-		clearTimeout(this._autosaveTimer), this._autosaveKey && ar("remove", this._autosaveKey);
+		clearTimeout(this._autosaveTimer), this._autosaveKey && Pr("remove", this._autosaveKey);
 	}
 	undo() {
 		this.readOnly || (this.tiptap.view.focus(), this.tiptap.commands.undo());
@@ -2057,7 +2325,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		this.readOnly = !!e, this.tiptap.setEditable(!this.readOnly, !1), this.closeSlash(), this.emit("readonly", this.readOnly), this.emit("state", this.state()), this._scheduleSelection();
 	}
 	insertImages(e) {
-		return dt(this, e);
+		return wt(this, e);
 	}
 	selectMedia(e) {
 		if (this.readOnly) return;
@@ -2075,7 +2343,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		if (!e) return null;
 		let { node: t } = e, n = t.type.name === "image";
 		return {
-			kind: rt(t),
+			kind: gt(t),
 			size: t.attrs.size || "normal",
 			alt: t.attrs.alt || "",
 			src: n && t.attrs.src || null,
@@ -2083,10 +2351,10 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		};
 	}
 	replaceMedia(e) {
-		if (!this.readOnly) return xt(this, e);
+		if (!this.readOnly) return Pt(this, e);
 	}
 	setMediaSize(e) {
-		this._updateMedia((t) => t.type.name !== "horizontalRule" && { size: nt.includes(e) ? e : null });
+		this._updateMedia((t) => t.type.name !== "horizontalRule" && { size: ht.includes(e) ? e : null });
 	}
 	setMediaAlt(e) {
 		this._updateMedia((t) => t.type.name === "image" && { alt: String(e || "").trim() });
@@ -2172,7 +2440,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		t.dispatch(e.tr.insertText("/"));
 	}
 	closeSlash({ dismiss: e = !1 } = {}) {
-		e && (this._slashDismissed = this._slashContext()?.from ?? null), this.slash.open && (this.slash = { ...qn }, this.emit("slash", this.slash));
+		e && (this._slashDismissed = this._slashContext()?.from ?? null), this.slash.open && (this.slash = { ...Sr }, this.emit("slash", this.slash));
 	}
 	setSlashIndex(e) {
 		if (!this.slash.open || !this.slash.items.length) return;
@@ -2216,7 +2484,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 			this._pasteIntoTitle(t || new DOMParser().parseFromString(e, "text/html").body.innerText || "");
 			return;
 		}
-		if (a.type.name === "codeBlock" || H(a) && !(r.selection instanceof h)) {
+		if (a.type.name === "codeBlock" || U(a) && !(r.selection instanceof h)) {
 			let e = a.type.name === "codeBlock" ? t.replace(/\r\n?/g, "\n") : t.replace(/\s+/g, " ").trim();
 			e && i.dispatch(r.tr.insertText(e).scrollIntoView());
 			return;
@@ -2229,25 +2497,26 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		r.innerHTML = "", r.dataset.afwPlaceholder = i.placeholder ?? this.strings.placeholder;
 		let a = t.create({
 			name: "afwBehavior",
-			addCommands: () => ({ insertMediaBlock: ot }),
+			addCommands: () => ({ insertMediaBlock: yt }),
 			addInputRules() {
-				return i.markdown ? Ut(this.editor.schema, i.headings) : [];
+				return i.markdown ? cn(this.editor.schema, i.headings) : [];
 			},
 			addProseMirrorPlugins: () => [
-				$n(),
-				tr(),
-				...i.title ? [er(this.strings)] : []
+				Or(),
+				Ar(),
+				...i.title ? [kr(this.strings)] : []
 			]
 		});
 		if (this.tiptap = new e({
 			element: { mount: r },
 			extensions: [
-				...tt({
+				...mt({
 					allowDataImages: i.allowDataImages,
 					captionPlaceholder: this.strings.captionPlaceholder,
 					headings: i.headings,
 					title: i.title,
-					formats: i.formats
+					formats: i.formats,
+					taskLabel: this.strings.taskDone
 				}),
 				a,
 				d.configure({
@@ -2317,14 +2586,14 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		], this._events.forEach(([e, t, n]) => e.addEventListener(t, n));
 	}
 	_initialHTML(e) {
-		return Qe(F(e, this._sanitizeOptions()) || "<p></p>", this.options.title);
+		return dt(F(e, this._sanitizeOptions()) || "<p></p>", this.options.title);
 	}
 	_parse(e) {
-		let t = a(Qe(e || "<p></p>", this.options.title), this.tiptap.schema);
+		let t = a(dt(e || "<p></p>", this.options.title), this.tiptap.schema);
 		return w(t.lastChild) ? t.copy(t.content.append(f.from(this.tiptap.schema.nodes.paragraph.create()))) : t;
 	}
 	_startSelection(e) {
-		return !this.options.title || !C(e) ? g.atStart(e) : _.create(e, et(e) + 1);
+		return !this.options.title || !C(e) ? g.atStart(e) : _.create(e, pt(e) + 1);
 	}
 	_parseFragment(e) {
 		let t = this._parse(e).content;
@@ -2340,7 +2609,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 			let e = 0, t = C(o.doc);
 			for (let n = 0; n <= t; n++) e += o.doc.child(n).nodeSize;
 			o.doc.maybeChild(t + 1)?.type.name === "subtitle" && (e += o.doc.child(t + 1).nodeSize);
-			let n = this._parseFragment(F(Rn(a), {
+			let n = this._parseFragment(F(pr(a), {
 				...this._sanitizeOptions(),
 				title: !1
 			}));
@@ -2367,7 +2636,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 	}
 	_viewAttributes(e) {
 		let t = ["afw-content"];
-		return Zn(e.doc) && t.push("afw-is-empty"), this.readOnly && t.push("afw-is-readonly"), {
+		return Er(e.doc) && t.push("afw-is-empty"), this.readOnly && t.push("afw-is-readonly"), {
 			class: t.join(" "),
 			role: "textbox",
 			"aria-multiline": "true",
@@ -2384,7 +2653,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		let { key: t, delay: n = 1e3 } = typeof e == "string" ? { key: e } : e;
 		this._autosaveKey = `afw:draft:${t}`, this._autosaveDelay = n, this.draft = null;
 		try {
-			let e = JSON.parse(ar("get", this._autosaveKey) || "null");
+			let e = JSON.parse(Pr("get", this._autosaveKey) || "null");
 			e?.html && e.html !== this.getHTML() && (this.draft = e);
 		} catch {}
 	}
@@ -2394,10 +2663,10 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 	_saveDraft() {
 		if (!this._autosaveKey || this.draft) return;
 		let e = this.getHTML();
-		e ? ar("set", this._autosaveKey, JSON.stringify({
+		e ? Pr("set", this._autosaveKey, JSON.stringify({
 			html: e,
 			time: Date.now()
-		})) : ar("remove", this._autosaveKey);
+		})) : Pr("remove", this._autosaveKey);
 	}
 	_sanitizeOptions() {
 		let { allowDataImages: e, headings: t, title: n, formats: r, colors: i, highlights: a, sanitize: o } = this.options;
@@ -2502,7 +2771,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		let { state: t, view: n } = this.tiptap, { selection: r } = t;
 		if (!r.empty) return !1;
 		let { $from: i } = r, a = i.parent, o = i.parentOffset === 0, s = i.parentOffset === a.content.size;
-		if (H(a)) {
+		if (U(a)) {
 			if (e.key === "Enter") {
 				let e = i.after(), r = t.doc.nodeAt(e);
 				return r && !w(r) ? n.dispatch(t.tr.setSelection(g.findFrom(t.doc.resolve(e), 1, !0)).scrollIntoView()) : this._insertParagraphAt(e), !0;
@@ -2529,7 +2798,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 			return !0;
 		}
 		if (e.key === "Tab") {
-			if (!e.shiftKey) n.dispatch(t.tr.insertText(Yn, i, a));
+			if (!e.shiftKey) n.dispatch(t.tr.insertText(wr, i, a));
 			else {
 				let e = c + s.lastIndexOf("\n", r.parentOffset - 1) + 1, i = e - c, a = s.slice(i, i + 2).match(/^ */)[0].length;
 				a && n.dispatch(t.tr.delete(e, e + a));
@@ -2558,10 +2827,11 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) return this.moveBlock(e.key === "ArrowUp" ? -1 : 1), !0;
 		let r = t.selection.$from.parent;
 		if (e.key === "Enter" && !e.shiftKey && t.selection.empty && ["heading", "blockquote"].includes(r.type.name) && !r.content.size) return this.tiptap.commands.setNode("paragraph"), !0;
-		if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) return this.tiptap.isActive("listItem") ? (this.exec(e.shiftKey ? "outdent" : "indent"), !0) : !1;
+		if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey && D(this, ["tableCell", "tableHeader"])) return this.tiptap.commands.setHardBreak(), !0;
+		if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) return !this.tiptap.isActive("listItem") && !this.tiptap.isActive("taskItem") ? !1 : (this.exec(e.shiftKey ? "outdent" : "indent"), !0);
 		if (!(e.ctrlKey || e.metaKey)) return !1;
-		let i = Jn.find((t) => t.code === e.code && !!t.alt === e.altKey && !!t.shift === e.shiftKey);
-		return !i || !jt(this.options.formats, i.command) ? !1 : (this.exec(i.command), !0);
+		let i = Cr.find((t) => t.code === e.code && !!t.alt === e.altKey && !!t.shift === e.shiftKey);
+		return !i || !Jt(this.options.formats, i.command) ? !1 : (this.exec(i.command), !0);
 	}
 	_handlePaste(e) {
 		let t = e.clipboardData;
@@ -2611,7 +2881,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 		let e = this.hasFocus() ? this._slashContext() : null, t = e?.text.match(/^\/([^\s/]{0,24})$/);
 		if (!t) return this._slashDismissed = null, this.closeSlash();
 		if (this._slashDismissed === e.from) return;
-		let n = t[1], r = ve(n, this._blocks(), this._blockStrings()), i = this.slash.open && this.slash.query === n;
+		let n = t[1], r = we(n, this._blocks(), this._blockStrings()), i = this.slash.open && this.slash.query === n;
 		this.slash = {
 			open: !0,
 			query: n,
@@ -2635,7 +2905,7 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 				rect: t.nodeDOM(n.pos).getBoundingClientRect()
 			}
 		};
-		let { $from: r, empty: i } = e.selection, a = r.parent, o = ir(this.el, "a"), s = r.depth === 1 && !a.content.size && ["paragraph", "title"].includes(a.type.name);
+		let { $from: r, empty: i } = e.selection, a = r.parent, o = Nr(this.el, "a"), s = r.depth === 1 && !a.content.size && ["paragraph", "title"].includes(a.type.name);
 		return {
 			inside: !0,
 			inCode: a.type.name === "codeBlock",
@@ -2646,19 +2916,29 @@ var Zn = (e) => e.childCount === 1 && e.firstChild.type.name === "paragraph" && 
 				href: o.getAttribute("href"),
 				rect: o.getBoundingClientRect()
 			} : null,
-			emptyBlock: s ? { rect: t.nodeDOM(r.before()).getBoundingClientRect() } : null
+			emptyBlock: s ? { rect: t.nodeDOM(r.before()).getBoundingClientRect() } : null,
+			table: this._tableInfo()
 		};
 	}
+	_tableInfo() {
+		let { $from: e } = this.tiptap.state.selection;
+		for (let t = e.depth; t > 0; t--) {
+			if (e.node(t).type.name !== "table") continue;
+			let n = this.tiptap.view.nodeDOM(e.before(t));
+			return n ? { rect: n.getBoundingClientRect() } : null;
+		}
+		return null;
+	}
 };
-function $n() {
+function Or() {
 	return new te({ props: { decorations(e) {
 		let { selection: t } = e, n = [];
-		return t instanceof h && w(t.node) ? n.push(ne.node(t.from, t.to, { class: "afw-is-selected" })) : H(t.$from.parent) && n.push(ne.node(t.$from.before(), t.$from.after(), { class: "afw-is-editing" })), re.create(e.doc, n);
+		return t instanceof h && w(t.node) ? n.push(ne.node(t.from, t.to, { class: "afw-is-selected" })) : U(t.$from.parent) && n.push(ne.node(t.$from.before(), t.$from.after(), { class: "afw-is-editing" })), re.create(e.doc, n);
 	} } });
 }
-function er(e) {
+function kr(e) {
 	return new te({ props: { decorations(t) {
-		let { doc: n } = t, r = [], i = (e, t, n) => r.push(ne.node(e, e + t.nodeSize, n)), a = (e) => e.content.size ? {} : { class: "afw-is-empty" }, o = C(n), s = et(n), c = n.child(o);
+		let { doc: n } = t, r = [], i = (e, t, n) => r.push(ne.node(e, e + t.nodeSize, n)), a = (e) => e.content.size ? {} : { class: "afw-is-empty" }, o = C(n), s = pt(n), c = n.child(o);
 		i(s, c, {
 			...a(c),
 			"data-placeholder": e.titlePlaceholder,
@@ -2677,29 +2957,29 @@ function er(e) {
 		}), re.create(n, r);
 	} } });
 }
-function tr() {
+function Ar() {
 	return new te({ appendTransaction(e, t, n) {
 		return !e.some((e) => e.docChanged) || !w(n.doc.lastChild) ? null : n.tr.insert(n.doc.content.size, n.schema.nodes.paragraph.create());
 	} });
 }
-function nr(e) {
+function jr(e) {
 	let t = e;
 	for (; t.childCount > 1 && t.lastChild.type.name === "paragraph" && !t.lastChild.content.size;) t = t.cut(0, t.size - t.lastChild.nodeSize);
 	return t;
 }
-function rr() {
+function Mr() {
 	let e = window.getSelection();
 	return e && e.rangeCount ? e.getRangeAt(0) : null;
 }
-function ir(e, t) {
-	let n = rr();
+function Nr(e, t) {
+	let n = Mr();
 	if (!n || !e.contains(n.startContainer)) return null;
 	let r = n.startContainer;
 	r.nodeType !== Node.ELEMENT_NODE && (r = r.parentElement);
 	let i = r?.closest(t);
 	return i && i !== e && e.contains(i) ? i : null;
 }
-function ar(e, t, n) {
+function Pr(e, t, n) {
 	try {
 		if (e === "get") return window.localStorage.getItem(t);
 		e === "set" && window.localStorage.setItem(t, n), e === "remove" && window.localStorage.removeItem(t);
@@ -2710,79 +2990,86 @@ function ar(e, t, n) {
 }
 //#endregion
 //#region src/icons.js
-var U = (e) => `<svg class="afw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${e}</svg>`, W = {
-	undo: U("<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>"),
-	redo: U("<path d=\"m15 14 5-5-5-5\"/><path d=\"M20 9H9.5a5.5 5.5 0 0 0 0 11H13\"/>"),
-	codeblock: U("<polyline points=\"16 18 22 12 16 6\"/><polyline points=\"8 6 2 12 8 18\"/>"),
-	image: U("<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>"),
-	embed: U("<path d=\"m22 8-6 4 6 4V8Z\"/><rect width=\"14\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\" ry=\"2\"/>"),
-	hr: U("<path d=\"M3 12h18\"/><path d=\"M8 6h8\" opacity=\".35\"/><path d=\"M8 18h8\" opacity=\".35\"/>"),
-	sizeNormal: U("<path d=\"M3 3h18\"/><path d=\"M3 21h18\"/><rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"1.5\"/>"),
-	sizeWide: U("<path d=\"M3 3h18\"/><path d=\"M3 21h18\"/><rect x=\"4\" y=\"7\" width=\"16\" height=\"10\" rx=\"1.5\"/>"),
-	sizeFull: U("<path d=\"M3 3h18\"/><path d=\"M3 21h18\"/><rect x=\"1\" y=\"7\" width=\"22\" height=\"10\" rx=\"1.5\"/>"),
-	replace: U("<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/>"),
-	alt: U("<path d=\"M17 6.1H3\"/><path d=\"M21 12.1H3\"/><path d=\"M15.1 18H3\"/>"),
-	trash: U("<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/>"),
-	paragraph: U("<polyline points=\"4 7 4 4 20 4 20 7\"/><line x1=\"9\" y1=\"20\" x2=\"15\" y2=\"20\"/><line x1=\"12\" y1=\"4\" x2=\"12\" y2=\"20\"/>"),
-	plus: U("<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>"),
-	check: U("<path d=\"M20 6 9 17l-5-5\"/>"),
-	close: U("<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"),
-	edit: U("<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>"),
-	external: U("<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>"),
-	unlink: U("<path d=\"m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71\"/><path d=\"m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71\"/><line x1=\"8\" x2=\"8\" y1=\"2\" y2=\"5\"/><line x1=\"2\" x2=\"5\" y1=\"8\" y2=\"8\"/><line x1=\"16\" x2=\"16\" y1=\"19\" y2=\"22\"/><line x1=\"19\" x2=\"22\" y1=\"16\" y2=\"16\"/>"),
-	bold: U("<path d=\"M6 12h9a4 4 0 0 1 0 8H6V4h8a4 4 0 0 1 0 8\"/>"),
-	underline: U("<path d=\"M6 4v6a6 6 0 0 0 12 0V4\"/><line x1=\"4\" x2=\"20\" y1=\"20\" y2=\"20\"/>"),
-	strike: U("<path d=\"M16 4H9a3 3 0 0 0-2.83 4\"/><path d=\"M14 12a4 4 0 0 1 0 8H6\"/><line x1=\"4\" x2=\"20\" y1=\"12\" y2=\"12\"/>"),
-	color: U("<path d=\"M4 20h16\"/><path d=\"m6 16 6-12 6 12\"/><path d=\"M8 12h8\"/>"),
-	highlight: U("<path d=\"m9 11-6 6v3h9l3-3\"/><path d=\"m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4\"/>"),
-	alignLeft: U("<path d=\"M21 5H3\"/><path d=\"M15 12H3\"/><path d=\"M17 19H3\"/>"),
-	alignCenter: U("<path d=\"M21 5H3\"/><path d=\"M17 12H7\"/><path d=\"M19 19H5\"/>"),
-	alignRight: U("<path d=\"M21 5H3\"/><path d=\"M21 12H9\"/><path d=\"M21 19H7\"/>"),
-	alignJustify: U("<path d=\"M3 5h18\"/><path d=\"M3 12h18\"/><path d=\"M3 19h18\"/>"),
-	italic: U("<line x1=\"19\" y1=\"4\" x2=\"10\" y2=\"4\"/><line x1=\"14\" y1=\"20\" x2=\"5\" y2=\"20\"/><line x1=\"15\" y1=\"4\" x2=\"9\" y2=\"20\"/>"),
-	link: U("<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>"),
-	h2: U("<path d=\"M4 12h8\"/><path d=\"M4 18V6\"/><path d=\"M12 18V6\"/><path d=\"M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1\"/>"),
-	h3: U("<path d=\"M4 12h8\"/><path d=\"M4 18V6\"/><path d=\"M12 18V6\"/><path d=\"M17.5 10.5c1.7-1 3.5 0 3.5 1.5a2 2 0 0 1-2 2\"/><path d=\"M17 17.5c2 1.5 4 .3 4-1.5a2 2 0 0 0-2-2\"/>"),
-	headingLarge: U("<path d=\"M5 7V5h14v2\"/><path d=\"M12 5v14\"/><path d=\"M9.5 19h5\"/>"),
-	headingSmall: U("<path d=\"M8 12v-1.5h8V12\"/><path d=\"M12 10.5V19\"/><path d=\"M10.5 19h3\"/>"),
-	grip: U("<circle cx=\"9\" cy=\"12\" r=\"1\"/><circle cx=\"9\" cy=\"5\" r=\"1\"/><circle cx=\"9\" cy=\"19\" r=\"1\"/><circle cx=\"15\" cy=\"12\" r=\"1\"/><circle cx=\"15\" cy=\"5\" r=\"1\"/><circle cx=\"15\" cy=\"19\" r=\"1\"/>"),
-	h4: U("<path d=\"M4 12h8\"/><path d=\"M4 18V6\"/><path d=\"M12 18V6\"/><path d=\"M17 10v3a1 1 0 0 0 1 1h3\"/><path d=\"M21 10v8\"/>"),
-	h5: U("<path d=\"M4 12h8\"/><path d=\"M4 18V6\"/><path d=\"M12 18V6\"/><path d=\"M17 13v-3h4\"/><path d=\"M17 17.7c.4.2.8.3 1.3.3 1.5 0 2.7-1.1 2.7-2.5S19.8 13 18.3 13H17\"/>"),
-	h6: U("<path d=\"M4 12h8\"/><path d=\"M4 18V6\"/><path d=\"M12 18V6\"/><circle cx=\"19\" cy=\"16\" r=\"2\"/><path d=\"M20 10c-2 2-3 3.5-3 6\"/>"),
-	quote: U("<path d=\"M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z\"/><path d=\"M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z\"/>"),
-	ul: U("<line x1=\"8\" y1=\"6\" x2=\"21\" y2=\"6\"/><line x1=\"8\" y1=\"12\" x2=\"21\" y2=\"12\"/><line x1=\"8\" y1=\"18\" x2=\"21\" y2=\"18\"/><line x1=\"3\" y1=\"6\" x2=\"3.01\" y2=\"6\"/><line x1=\"3\" y1=\"12\" x2=\"3.01\" y2=\"12\"/><line x1=\"3\" y1=\"18\" x2=\"3.01\" y2=\"18\"/>"),
-	ol: U("<line x1=\"10\" y1=\"6\" x2=\"21\" y2=\"6\"/><line x1=\"10\" y1=\"12\" x2=\"21\" y2=\"12\"/><line x1=\"10\" y1=\"18\" x2=\"21\" y2=\"18\"/><path d=\"M4 6h1v4\"/><path d=\"M4 10h2\"/><path d=\"M6 18H4c0-1 2-2 2-3s-1-1.5-2-1\"/>")
-}, or = typeof navigator < "u" && /Mac|iPhone|iPad/.test(navigator.platform), G = or ? "⌘" : "Ctrl+", K = or ? "⌥" : "Alt+", q = or ? "⇧" : "Shift+", sr = [
+var W = (e) => `<svg class="afw-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${e}</svg>`, G = {
+	undo: W("<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>"),
+	redo: W("<path d=\"m15 14 5-5-5-5\"/><path d=\"M20 9H9.5a5.5 5.5 0 0 0 0 11H13\"/>"),
+	codeblock: W("<polyline points=\"16 18 22 12 16 6\"/><polyline points=\"8 6 2 12 8 18\"/>"),
+	image: W("<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/><circle cx=\"9\" cy=\"9\" r=\"2\"/><path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>"),
+	embed: W("<path d=\"m22 8-6 4 6 4V8Z\"/><rect width=\"14\" height=\"12\" x=\"2\" y=\"6\" rx=\"2\" ry=\"2\"/>"),
+	hr: W("<path d=\"M3 12h18\"/><path d=\"M8 6h8\" opacity=\".35\"/><path d=\"M8 18h8\" opacity=\".35\"/>"),
+	sizeNormal: W("<path d=\"M3 3h18\"/><path d=\"M3 21h18\"/><rect x=\"7\" y=\"7\" width=\"10\" height=\"10\" rx=\"1.5\"/>"),
+	sizeWide: W("<path d=\"M3 3h18\"/><path d=\"M3 21h18\"/><rect x=\"4\" y=\"7\" width=\"16\" height=\"10\" rx=\"1.5\"/>"),
+	sizeFull: W("<path d=\"M3 3h18\"/><path d=\"M3 21h18\"/><rect x=\"1\" y=\"7\" width=\"22\" height=\"10\" rx=\"1.5\"/>"),
+	replace: W("<path d=\"M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16\"/><path d=\"M16 16h5v5\"/>"),
+	alt: W("<path d=\"M17 6.1H3\"/><path d=\"M21 12.1H3\"/><path d=\"M15.1 18H3\"/>"),
+	trash: W("<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/>"),
+	paragraph: W("<polyline points=\"4 7 4 4 20 4 20 7\"/><line x1=\"9\" y1=\"20\" x2=\"15\" y2=\"20\"/><line x1=\"12\" y1=\"4\" x2=\"12\" y2=\"20\"/>"),
+	plus: W("<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>"),
+	check: W("<path d=\"M20 6 9 17l-5-5\"/>"),
+	close: W("<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"),
+	edit: W("<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>"),
+	external: W("<path d=\"M15 3h6v6\"/><path d=\"M10 14 21 3\"/><path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\"/>"),
+	unlink: W("<path d=\"m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71\"/><path d=\"m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71\"/><line x1=\"8\" x2=\"8\" y1=\"2\" y2=\"5\"/><line x1=\"2\" x2=\"5\" y1=\"8\" y2=\"8\"/><line x1=\"16\" x2=\"16\" y1=\"19\" y2=\"22\"/><line x1=\"19\" x2=\"22\" y1=\"16\" y2=\"16\"/>"),
+	bold: W("<path d=\"M6 12h9a4 4 0 0 1 0 8H6V4h8a4 4 0 0 1 0 8\"/>"),
+	underline: W("<path d=\"M6 4v6a6 6 0 0 0 12 0V4\"/><line x1=\"4\" x2=\"20\" y1=\"20\" y2=\"20\"/>"),
+	strike: W("<path d=\"M16 4H9a3 3 0 0 0-2.83 4\"/><path d=\"M14 12a4 4 0 0 1 0 8H6\"/><line x1=\"4\" x2=\"20\" y1=\"12\" y2=\"12\"/>"),
+	color: W("<path d=\"M4 20h16\"/><path d=\"m6 16 6-12 6 12\"/><path d=\"M8 12h8\"/>"),
+	highlight: W("<path d=\"m9 11-6 6v3h9l3-3\"/><path d=\"m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4\"/>"),
+	alignLeft: W("<path d=\"M21 5H3\"/><path d=\"M15 12H3\"/><path d=\"M17 19H3\"/>"),
+	alignCenter: W("<path d=\"M21 5H3\"/><path d=\"M17 12H7\"/><path d=\"M19 19H5\"/>"),
+	alignRight: W("<path d=\"M21 5H3\"/><path d=\"M21 12H9\"/><path d=\"M21 19H7\"/>"),
+	alignJustify: W("<path d=\"M3 5h18\"/><path d=\"M3 12h18\"/><path d=\"M3 19h18\"/>"),
+	italic: W("<line x1=\"19\" y1=\"4\" x2=\"10\" y2=\"4\"/><line x1=\"14\" y1=\"20\" x2=\"5\" y2=\"20\"/><line x1=\"15\" y1=\"4\" x2=\"9\" y2=\"20\"/>"),
+	link: W("<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>"),
+	h2: W("<path d=\"M4 12h8\"/><path d=\"M4 18V6\"/><path d=\"M12 18V6\"/><path d=\"M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1\"/>"),
+	h3: W("<path d=\"M4 12h8\"/><path d=\"M4 18V6\"/><path d=\"M12 18V6\"/><path d=\"M17.5 10.5c1.7-1 3.5 0 3.5 1.5a2 2 0 0 1-2 2\"/><path d=\"M17 17.5c2 1.5 4 .3 4-1.5a2 2 0 0 0-2-2\"/>"),
+	headingLarge: W("<path d=\"M5 7V5h14v2\"/><path d=\"M12 5v14\"/><path d=\"M9.5 19h5\"/>"),
+	headingSmall: W("<path d=\"M8 12v-1.5h8V12\"/><path d=\"M12 10.5V19\"/><path d=\"M10.5 19h3\"/>"),
+	grip: W("<circle cx=\"9\" cy=\"12\" r=\"1\"/><circle cx=\"9\" cy=\"5\" r=\"1\"/><circle cx=\"9\" cy=\"19\" r=\"1\"/><circle cx=\"15\" cy=\"12\" r=\"1\"/><circle cx=\"15\" cy=\"5\" r=\"1\"/><circle cx=\"15\" cy=\"19\" r=\"1\"/>"),
+	h4: W("<path d=\"M4 12h8\"/><path d=\"M4 18V6\"/><path d=\"M12 18V6\"/><path d=\"M17 10v3a1 1 0 0 0 1 1h3\"/><path d=\"M21 10v8\"/>"),
+	h5: W("<path d=\"M4 12h8\"/><path d=\"M4 18V6\"/><path d=\"M12 18V6\"/><path d=\"M17 13v-3h4\"/><path d=\"M17 17.7c.4.2.8.3 1.3.3 1.5 0 2.7-1.1 2.7-2.5S19.8 13 18.3 13H17\"/>"),
+	h6: W("<path d=\"M4 12h8\"/><path d=\"M4 18V6\"/><path d=\"M12 18V6\"/><circle cx=\"19\" cy=\"16\" r=\"2\"/><path d=\"M20 10c-2 2-3 3.5-3 6\"/>"),
+	quote: W("<path d=\"M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z\"/><path d=\"M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z\"/>"),
+	ul: W("<line x1=\"8\" y1=\"6\" x2=\"21\" y2=\"6\"/><line x1=\"8\" y1=\"12\" x2=\"21\" y2=\"12\"/><line x1=\"8\" y1=\"18\" x2=\"21\" y2=\"18\"/><line x1=\"3\" y1=\"6\" x2=\"3.01\" y2=\"6\"/><line x1=\"3\" y1=\"12\" x2=\"3.01\" y2=\"12\"/><line x1=\"3\" y1=\"18\" x2=\"3.01\" y2=\"18\"/>"),
+	checklist: W("<rect x=\"3\" y=\"5\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"M13 6h8\"/><path d=\"M13 12h8\"/><path d=\"M13 18h8\"/>"),
+	table: W("<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M3 15h18\"/><path d=\"M9 3v18\"/><path d=\"M15 3v18\"/>"),
+	tableAddRow: W("<path d=\"M3 4h18v8H3z\"/><path d=\"M3 8h18\"/><path d=\"M12 15v6\"/><path d=\"M9 18h6\"/>"),
+	tableAddColumn: W("<path d=\"M4 3h8v18H4z\"/><path d=\"M8 3v18\"/><path d=\"M15 12h6\"/><path d=\"M18 9v6\"/>"),
+	tableDeleteRow: W("<path d=\"M3 4h18v8H3z\"/><path d=\"M3 8h18\"/><path d=\"M9 18h6\"/>"),
+	tableDeleteColumn: W("<path d=\"M4 3h8v18H4z\"/><path d=\"M8 3v18\"/><path d=\"M15 12h6\"/>"),
+	tableHeader: W("<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M4 6h16\" stroke-width=\"4\"/>"),
+	ol: W("<line x1=\"10\" y1=\"6\" x2=\"21\" y2=\"6\"/><line x1=\"10\" y1=\"12\" x2=\"21\" y2=\"12\"/><line x1=\"10\" y1=\"18\" x2=\"21\" y2=\"18\"/><path d=\"M4 6h1v4\"/><path d=\"M4 10h2\"/><path d=\"M6 18H4c0-1 2-2 2-3s-1-1.5-2-1\"/>")
+}, Fr = typeof navigator < "u" && /Mac|iPhone|iPad/.test(navigator.platform), K = Fr ? "⌘" : "Ctrl+", q = Fr ? "⌥" : "Alt+", J = Fr ? "⇧" : "Shift+", Ir = [
 	[
 		{
 			command: "bold",
-			shortcut: `${G}B`
+			shortcut: `${K}B`
 		},
 		{
 			command: "italic",
-			shortcut: `${G}I`
+			shortcut: `${K}I`
 		},
 		{
 			command: "underline",
-			shortcut: `${G}U`
+			shortcut: `${K}U`
 		},
 		{
 			command: "link",
-			shortcut: `${G}K`
+			shortcut: `${K}K`
 		}
 	],
 	[
 		{
 			command: "h2",
-			shortcut: `${G}${K}2`
+			shortcut: `${K}${q}2`
 		},
 		{
 			command: "h3",
-			shortcut: `${G}${K}3`
+			shortcut: `${K}${q}3`
 		},
 		{
 			command: "quote",
-			shortcut: `${G}${q}9`
+			shortcut: `${K}${J}9`
 		}
 	],
 	[{
@@ -2792,45 +3079,45 @@ var U = (e) => `<svg class="afw-icon" viewBox="0 0 24 24" fill="none" stroke="cu
 		command: "align",
 		shortcut: ""
 	}]
-], cr = [
+], Lr = [
 	[
 		{
 			command: "bold",
-			shortcut: `${G}B`
+			shortcut: `${K}B`
 		},
 		{
 			command: "italic",
-			shortcut: `${G}I`
+			shortcut: `${K}I`
 		},
 		{
 			command: "underline",
-			shortcut: `${G}U`
+			shortcut: `${K}U`
 		},
 		{
 			command: "strike",
-			shortcut: `${G}${q}X`
+			shortcut: `${K}${J}X`
 		},
 		{
 			command: "link",
-			shortcut: `${G}K`
+			shortcut: `${K}K`
 		}
 	],
 	[
 		{
 			command: "h2",
-			shortcut: `${G}${K}2`
+			shortcut: `${K}${q}2`
 		},
 		{
 			command: "h3",
-			shortcut: `${G}${K}3`
+			shortcut: `${K}${q}3`
 		},
 		{
 			command: "quote",
-			shortcut: `${G}${q}9`
+			shortcut: `${K}${J}9`
 		},
 		{
 			command: "codeblock",
-			shortcut: `${G}${K}C`
+			shortcut: `${K}${q}C`
 		}
 	],
 	[{
@@ -2840,81 +3127,118 @@ var U = (e) => `<svg class="afw-icon" viewBox="0 0 24 24" fill="none" stroke="cu
 		command: "align",
 		shortcut: ""
 	}],
-	[{
-		command: "ul",
-		shortcut: `${G}${q}8`
-	}, {
-		command: "ol",
-		shortcut: `${G}${q}7`
-	}],
+	[
+		{
+			command: "ul",
+			shortcut: `${K}${J}8`
+		},
+		{
+			command: "ol",
+			shortcut: `${K}${J}7`
+		},
+		{
+			command: "checklist",
+			shortcut: ""
+		},
+		{
+			command: "table",
+			shortcut: ""
+		}
+	],
 	[{
 		command: "undo",
-		shortcut: `${G}Z`
+		shortcut: `${K}Z`
 	}, {
 		command: "redo",
-		shortcut: `${G}${q}Z`
+		shortcut: `${K}${J}Z`
 	}]
-], lr = [
+], Rr = [
+	{
+		command: "tableAddRow",
+		shortcut: ""
+	},
+	{
+		command: "tableAddColumn",
+		shortcut: ""
+	},
+	{
+		command: "tableDeleteRow",
+		shortcut: ""
+	},
+	{
+		command: "tableDeleteColumn",
+		shortcut: ""
+	},
+	{
+		command: "tableHeader",
+		shortcut: ""
+	},
+	{
+		command: "tableDelete",
+		shortcut: "",
+		icon: "trash"
+	}
+], zr = [
 	{
 		command: "alignLeft",
-		shortcut: `${G}${q}L`
+		shortcut: `${K}${J}L`
 	},
 	{
 		command: "alignCenter",
-		shortcut: `${G}${q}E`
+		shortcut: `${K}${J}E`
 	},
 	{
 		command: "alignRight",
-		shortcut: `${G}${q}R`
+		shortcut: `${K}${J}R`
 	},
 	{
 		command: "alignJustify",
-		shortcut: `${G}${q}J`
+		shortcut: `${K}${J}J`
 	}
 ];
-function ur(e, t) {
-	return e.map((e) => e.filter((e) => jt(t, e.command))).filter((e) => e.length);
+function Br(e, t) {
+	return e.map((e) => e.filter((e) => Jt(t, e.command))).filter((e) => e.length);
 }
-var dr = (e) => ({
+var Vr = (e) => ({
 	command: `h${e}`,
-	shortcut: `${G}${K}${e}`
-}), fr = (e) => /^h[2-6]$/.test(e.command);
-function pr(e, t, n = Infinity) {
-	return e.map((e) => e.flatMap((r, i) => fr(r) ? e.findIndex(fr) === i ? t.slice(0, n).map(dr) : [] : [r]));
+	shortcut: `${K}${q}${e}`
+}), Hr = (e) => /^h[2-6]$/.test(e.command);
+function Ur(e, t, n = Infinity) {
+	return e.map((e) => e.flatMap((r, i) => Hr(r) ? e.findIndex(Hr) === i ? t.slice(0, n).map(Vr) : [] : [r]));
 }
 //#endregion
 //#region src/ui/template.js
-var mr = "\n<div class=\"afw-toolbar\" role=\"toolbar\"></div>\n\n<div class=\"afw-draft\" role=\"status\" style=\"display: none\">\n  <span class=\"afw-draft-text\"></span>\n  <button type=\"button\" class=\"afw-draft-btn afw-draft-primary\" data-afw-action=\"restoreDraft\" data-afw-text=\"draftRestore\"></button>\n  <button type=\"button\" class=\"afw-draft-btn\" data-afw-action=\"discardDraft\" data-afw-text=\"draftDiscard\"></button>\n</div>\n\n<div class=\"afw-body\">\n  <div data-afw-editor></div>\n  <button type=\"button\" class=\"afw-handle\" draggable=\"true\" tabindex=\"-1\" data-afw-label=\"dragBlock\" data-afw-icon=\"grip\"></button>\n  <button type=\"button\" class=\"afw-plus\" data-afw-label=\"addBlock\" data-afw-icon=\"plus\"></button>\n</div>\n\n<div class=\"afw-footer\" style=\"display: none\">\n  <span class=\"afw-stats-words\"></span>\n  <span aria-hidden=\"true\">·</span>\n  <span class=\"afw-stats-minutes\"></span>\n</div>\n\n<div class=\"afw-bubble afw-bubble-main\" role=\"toolbar\">\n  <div class=\"afw-bubble-row afw-bubble-format\"></div>\n\n  <!-- Bukan elemen form: editor biasanya berada di dalam form halaman, dan form\n       bertingkat dibuang browser. Enter ditangani langsung di input. -->\n  <div class=\"afw-bubble-row afw-link-form\">\n    <input type=\"text\" class=\"afw-link-input\" autocomplete=\"off\" spellcheck=\"false\">\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse\" data-afw-action=\"applyInput\" data-afw-label=\"save\" data-afw-key=\"Enter\" data-afw-icon=\"check\"></button>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse afw-link-remove\" data-afw-action=\"removeLink\" data-afw-label=\"removeLink\" data-afw-icon=\"unlink\"></button>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse\" data-afw-action=\"cancelInput\" data-afw-label=\"cancel\" data-afw-key=\"Esc\" data-afw-icon=\"close\"></button>\n    <span class=\"afw-link-error\" style=\"display: none\"></span>\n  </div>\n\n  <div class=\"afw-bubble-row afw-bubble-linkinfo\">\n    <a class=\"afw-link-preview\" target=\"_blank\" rel=\"noopener noreferrer\">\n      <span class=\"afw-link-href\"></span>\n      <span class=\"afw-link-preview-icon\" data-afw-icon=\"external\"></span>\n    </a>\n    <span class=\"afw-sep\"></span>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse\" data-afw-action=\"editLink\" data-afw-label=\"editLink\" data-afw-icon=\"edit\"></button>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse\" data-afw-action=\"unlink\" data-afw-label=\"removeLink\" data-afw-icon=\"unlink\"></button>\n  </div>\n</div>\n\n<div class=\"afw-bubble afw-mediabar\" role=\"toolbar\" data-afw-label=\"mediaToolbarLabel\">\n  <div class=\"afw-bubble-row\">\n    <div class=\"afw-group afw-media-sizes\"></div>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse afw-media-image\" data-afw-action=\"replaceImage\" data-afw-label=\"replaceImage\" data-afw-icon=\"replace\"></button>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse afw-media-image afw-media-alt\" data-afw-action=\"editAlt\" data-afw-label=\"altText\" data-afw-icon=\"alt\"></button>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse\" data-afw-action=\"removeMedia\" data-afw-label=\"removeMedia\" data-afw-key=\"Backspace\" data-afw-icon=\"trash\"></button>\n  </div>\n</div>\n\n<div class=\"afw-bubble afw-pop\" role=\"toolbar\">\n  <div class=\"afw-bubble-row afw-pop-align\"></div>\n  <div class=\"afw-pop-colors\"></div>\n</div>\n\n<div class=\"afw-toast\" role=\"status\" aria-live=\"polite\"></div>\n\n<!-- Slash menu: item dipasang di antara judul dan pesan kosong. -->\n<div class=\"afw-menu\" role=\"listbox\" data-afw-label=\"blocksTitle\">\n  <div class=\"afw-menu-title\" data-afw-text=\"blocksTitle\"></div>\n  <div class=\"afw-menu-empty\" data-afw-text=\"noResults\" style=\"display: none\"></div>\n</div>\n";
+var Wr = "\n<div class=\"afw-toolbar\" role=\"toolbar\"></div>\n\n<div class=\"afw-draft\" role=\"status\" style=\"display: none\">\n  <span class=\"afw-draft-text\"></span>\n  <button type=\"button\" class=\"afw-draft-btn afw-draft-primary\" data-afw-action=\"restoreDraft\" data-afw-text=\"draftRestore\"></button>\n  <button type=\"button\" class=\"afw-draft-btn\" data-afw-action=\"discardDraft\" data-afw-text=\"draftDiscard\"></button>\n</div>\n\n<div class=\"afw-body\">\n  <div data-afw-editor></div>\n  <button type=\"button\" class=\"afw-handle\" draggable=\"true\" tabindex=\"-1\" data-afw-label=\"dragBlock\" data-afw-icon=\"grip\"></button>\n  <button type=\"button\" class=\"afw-plus\" data-afw-label=\"addBlock\" data-afw-icon=\"plus\"></button>\n</div>\n\n<div class=\"afw-footer\" style=\"display: none\">\n  <span class=\"afw-stats-words\"></span>\n  <span aria-hidden=\"true\">·</span>\n  <span class=\"afw-stats-minutes\"></span>\n</div>\n\n<div class=\"afw-bubble afw-bubble-main\" role=\"toolbar\">\n  <div class=\"afw-bubble-row afw-bubble-format\"></div>\n\n  <!-- Bukan elemen form: editor biasanya berada di dalam form halaman, dan form\n       bertingkat dibuang browser. Enter ditangani langsung di input. -->\n  <div class=\"afw-bubble-row afw-link-form\">\n    <input type=\"text\" class=\"afw-link-input\" autocomplete=\"off\" spellcheck=\"false\">\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse\" data-afw-action=\"applyInput\" data-afw-label=\"save\" data-afw-key=\"Enter\" data-afw-icon=\"check\"></button>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse afw-link-remove\" data-afw-action=\"removeLink\" data-afw-label=\"removeLink\" data-afw-icon=\"unlink\"></button>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse\" data-afw-action=\"cancelInput\" data-afw-label=\"cancel\" data-afw-key=\"Esc\" data-afw-icon=\"close\"></button>\n    <span class=\"afw-link-error\" style=\"display: none\"></span>\n  </div>\n\n  <div class=\"afw-bubble-row afw-bubble-linkinfo\">\n    <a class=\"afw-link-preview\" target=\"_blank\" rel=\"noopener noreferrer\">\n      <span class=\"afw-link-href\"></span>\n      <span class=\"afw-link-preview-icon\" data-afw-icon=\"external\"></span>\n    </a>\n    <span class=\"afw-sep\"></span>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse\" data-afw-action=\"editLink\" data-afw-label=\"editLink\" data-afw-icon=\"edit\"></button>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse\" data-afw-action=\"unlink\" data-afw-label=\"removeLink\" data-afw-icon=\"unlink\"></button>\n  </div>\n</div>\n\n<div class=\"afw-bubble afw-mediabar\" role=\"toolbar\" data-afw-label=\"mediaToolbarLabel\">\n  <div class=\"afw-bubble-row\">\n    <div class=\"afw-group afw-media-sizes\"></div>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse afw-media-image\" data-afw-action=\"replaceImage\" data-afw-label=\"replaceImage\" data-afw-icon=\"replace\"></button>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse afw-media-image afw-media-alt\" data-afw-action=\"editAlt\" data-afw-label=\"altText\" data-afw-icon=\"alt\"></button>\n    <button type=\"button\" class=\"afw-btn afw-btn-inverse\" data-afw-action=\"removeMedia\" data-afw-label=\"removeMedia\" data-afw-key=\"Backspace\" data-afw-icon=\"trash\"></button>\n  </div>\n</div>\n\n<div class=\"afw-bubble afw-tablebar\" role=\"toolbar\" data-afw-label=\"tableToolbarLabel\">\n  <div class=\"afw-bubble-row afw-table-items\"></div>\n</div>\n\n<div class=\"afw-bubble afw-pop\" role=\"toolbar\">\n  <div class=\"afw-bubble-row afw-pop-align\"></div>\n  <div class=\"afw-pop-colors\"></div>\n</div>\n\n<div class=\"afw-toast\" role=\"status\" aria-live=\"polite\"></div>\n\n<!-- Slash menu: item dipasang di antara judul dan pesan kosong. -->\n<div class=\"afw-menu\" role=\"listbox\" data-afw-label=\"blocksTitle\">\n  <div class=\"afw-menu-title\" data-afw-text=\"blocksTitle\"></div>\n  <div class=\"afw-menu-empty\" data-afw-text=\"noResults\" style=\"display: none\"></div>\n</div>\n";
 //#endregion
 //#region src/ui/dom.js
-function J(e, t = {}, n = []) {
+function Y(e, t = {}, n = []) {
 	let r = document.createElement(e);
-	for (let [e, n] of Object.entries(t)) Y(r, e, n);
+	for (let [e, n] of Object.entries(t)) X(r, e, n);
 	for (let e of [].concat(n)) e != null && e !== !1 && r.append(e);
 	return r;
 }
-function Y(e, t, n) {
+function X(e, t, n) {
 	n == null || n === !1 ? e.removeAttribute(t) : e.getAttribute(t) !== String(n) && e.setAttribute(t, n);
 }
-function X(e, t) {
+function Z(e, t) {
 	e.style.display = t ? "" : "none";
 }
-function Z(e, t) {
+function Q(e, t) {
 	let n = String(t ?? "");
 	e.textContent !== n && (e.textContent = n);
 }
-function hr(e, t) {
+function Gr(e, t) {
 	e._afwHTML !== t && (e._afwHTML = t, e.innerHTML = t);
 }
-function gr(e, t, n, r) {
+function Kr(e, t, n, r) {
 	return e.addEventListener(t, n, r), () => e.removeEventListener(t, n, r);
 }
-var Q = (e) => e.preventDefault(), _r = 10, $ = 8, vr = () => typeof matchMedia < "u" && matchMedia("(pointer: coarse)").matches;
-function yr() {
+var qr = (e) => e.preventDefault(), Jr = 10, $ = 8, Yr = () => typeof matchMedia < "u" && matchMedia("(pointer: coarse)").matches;
+function Xr() {
 	let e = typeof window < "u" && window.visualViewport;
 	return !!e && window.innerHeight - e.height > 120;
 }
-function br() {
+function Zr() {
 	let e = typeof window < "u" && window.visualViewport;
 	return e ? {
 		left: e.offsetLeft,
@@ -2928,8 +3252,8 @@ function br() {
 		bottom: window.innerHeight
 	};
 }
-function xr(e, t, n, { prefer: r = "above", align: i = "center", gap: a = _r } = {}) {
-	let o = e.getBoundingClientRect(), s = br(), c = t.offsetWidth, l = t.offsetHeight, u = i === "center" ? n.left + n.width / 2 - c / 2 : n.left;
+function Qr(e, t, n, { prefer: r = "above", align: i = "center", gap: a = Jr } = {}) {
+	let o = e.getBoundingClientRect(), s = Zr(), c = t.offsetWidth, l = t.offsetHeight, u = i === "center" ? n.left + n.width / 2 - c / 2 : n.left;
 	u = Math.max(s.left + $, Math.min(u, s.right - c - $));
 	let d = n.top - l - a, f = n.bottom + a, p = d >= s.top + $, m = f + l <= s.bottom - $, ee = r === "above" ? p || !m ? d : f : m || !p ? f : d;
 	return {
@@ -2937,36 +3261,36 @@ function xr(e, t, n, { prefer: r = "above", align: i = "center", gap: a = _r } =
 		y: Math.round(ee - o.top)
 	};
 }
-function Sr(e, t, n) {
-	let r = br(), i = Cr(e), a = i ? i.getBoundingClientRect() : r, o = Math.max(r.top, a.top) + $, s = Math.min(r.bottom, a.bottom) - $, c = Math.ceil(Math.min(n - s, t - o));
+function $r(e, t, n) {
+	let r = Zr(), i = ei(e), a = i ? i.getBoundingClientRect() : r, o = Math.max(r.top, a.top) + $, s = Math.min(r.bottom, a.bottom) - $, c = Math.ceil(Math.min(n - s, t - o));
 	return c <= 0 ? !1 : (i ? i.scrollTop += c : window.scrollBy(0, c), !0);
 }
-function Cr(e) {
+function ei(e) {
 	for (let t = e.parentElement; t && t !== document.body; t = t.parentElement) {
 		let { overflowY: e } = getComputedStyle(t);
 		if (/(auto|scroll)/.test(e) && t.scrollHeight > t.clientHeight) return t;
 	}
 	return null;
 }
-function wr(e, t) {
+function ti(e, t) {
 	return Math.max(2, Math.round(e.left - t.left - 30));
 }
 //#endregion
 //#region src/afwrite.js
-var Tr = {
+var ni = {
 	image: null,
 	title: "",
 	subtitle: "",
 	slug: ""
-}, Er = {
+}, ri = {
 	color: null,
 	highlight: null,
 	align: null
-}, Dr = {
+}, ii = {
 	link: "inputLink",
 	embed: "inputEmbed",
 	alt: "inputAlt"
-}, Or = [
+}, ai = [
 	{
 		value: "normal",
 		label: "sizeNormal",
@@ -2982,20 +3306,20 @@ var Tr = {
 		label: "sizeFull",
 		icon: "sizeFull"
 	}
-], kr = ["color", "align"], Ar = 4e3, jr = 350, Mr = /* @__PURE__ */ new WeakMap(), Nr = 0;
-function Pr(e, t = {}, n = {}) {
+], oi = ["color", "align"], si = 4e3, ci = 350, li = /* @__PURE__ */ new WeakMap(), ui = 0;
+function di(e, t = {}, n = {}) {
 	let r = typeof e == "string" ? document.querySelector(e) : e;
 	if (!r) throw Error("[afwrite] Elemen editor tidak ditemukan.");
-	if (Mr.has(r)) return console.warn("[afwrite] Elemen ini sudah berisi editor; instance yang ada dikembalikan."), Mr.get(r);
-	let i = new Fr(r, t, n);
-	return Mr.set(r, i), i;
+	if (li.has(r)) return console.warn("[afwrite] Elemen ini sudah berisi editor; instance yang ada dikembalikan."), li.get(r);
+	let i = new fi(r, t, n);
+	return li.set(r, i), i;
 }
-var Fr = class {
+var fi = class {
 	constructor(e, t, n) {
-		this.root = e, this.options = t, this.internal = n, this.strings = he(t.lang, t.strings), this.headings = sn(t.headings), this.formats = De(t.formats, !!t.title), this.listeners = {}, this.cleanups = [], this.html = "", this.active = {}, this.disabled = {}, this.values = { ...Er }, this.readOnly = !!t.readonly, this.canUndo = !1, this.canRedo = !1, this.draft = null, this.stats = {
+		this.root = e, this.options = t, this.internal = n, this.strings = xe(t.lang, t.strings), this.headings = On(t.headings), this.formats = Ne(t.formats, !!t.title), this.listeners = {}, this.cleanups = [], this.html = "", this.active = {}, this.disabled = {}, this.values = { ...ri }, this.readOnly = !!t.readonly, this.canUndo = !1, this.canRedo = !1, this.draft = null, this.stats = {
 			words: 0,
 			minutes: 0
-		}, this.meta = { ...Tr }, this.name = t.name || "", this.titleName = t.titleName || "", this.format = t.format === "json" ? "json" : "html", this.showToolbar = t.toolbar ?? !0, this.showBubble = t.bubble ?? !0, this.showStats = t.stats ?? !0, this.toolbarItems = ur(t.toolbarItems || pr(cr, this.headings), this.formats), this.bubbleItems = ur(t.bubbleItems || pr(sr, this.headings, 2), this.formats), this.toast = {
+		}, this.meta = { ...ni }, this.name = t.name || "", this.titleName = t.titleName || "", this.format = t.format === "json" ? "json" : "html", this.showToolbar = t.toolbar ?? !0, this.showBubble = t.bubble ?? !0, this.showStats = t.stats ?? !0, this.toolbarItems = Br(t.toolbarItems || Ur(Lr, this.headings), this.formats), this.bubbleItems = Br(t.bubbleItems || Ur(Ir, this.headings, 2), this.formats), this.toast = {
 			open: !1,
 			message: ""
 		}, this.bubble = {
@@ -3026,6 +3350,11 @@ var Fr = class {
 			kind: "",
 			x: 0,
 			y: 0
+		}, this.tablebar = {
+			open: !1,
+			ready: !1,
+			x: 0,
+			y: 0
 		}, this.slash = {
 			open: !1,
 			ready: !1,
@@ -3042,7 +3371,7 @@ var Fr = class {
 			x: 2,
 			y: 0,
 			pos: null
-		}, this.dragging = !1, this.uid = `afw-${++Nr}`, this.savedRange = null, this.inputBusy = !1, this.popTrigger = null, this.popSelection = "", this._mount();
+		}, this.dragging = !1, this.uid = `afw-${++ui}`, this.savedRange = null, this.inputBusy = !1, this.popTrigger = null, this.popSelection = "", this._mount();
 	}
 	exec(e, ...t) {
 		return this.editor?.exec(e, ...t);
@@ -3072,7 +3401,7 @@ var Fr = class {
 		this.editor?.setJSON(e);
 	}
 	getMeta() {
-		return this.editor?.getMeta() ?? { ...Tr };
+		return this.editor?.getMeta() ?? { ...ni };
 	}
 	setReadOnly(e = !0) {
 		this.editor?.setReadOnly(e);
@@ -3096,18 +3425,18 @@ var Fr = class {
 		this.listeners[e] = (this.listeners[e] || []).filter((e) => e !== t);
 	}
 	destroy() {
-		this.editor && (clearTimeout(this.toastTimer), clearTimeout(this.revealTimer), cancelAnimationFrame(this.viewportFrame), this.cleanups.forEach((e) => e()), this.cleanups = [], this.editor.destroy(), this.editor = null, this.listeners = {}, this.injected && this.internal.restore !== !1 && (this.root.innerHTML = this.initialMarkup), this.addedClass && this.root.classList.remove("afw"), Mr.delete(this.root));
+		this.editor && (clearTimeout(this.toastTimer), clearTimeout(this.revealTimer), cancelAnimationFrame(this.viewportFrame), this.cleanups.forEach((e) => e()), this.cleanups = [], this.editor.destroy(), this.editor = null, this.listeners = {}, this.injected && this.internal.restore !== !1 && (this.root.innerHTML = this.initialMarkup), this.addedClass && this.root.classList.remove("afw"), li.delete(this.root));
 	}
 	_mount() {
 		let { root: e, options: t } = this;
 		this.addedClass = !e.classList.contains("afw"), e.classList.add("afw");
 		let n = e.querySelector("[data-afw-editor]"), r = t;
-		n || (this.initialMarkup = e.innerHTML, this.injected = !0, e.innerHTML = mr, n = e.querySelector("[data-afw-editor]"), r = {
+		n || (this.initialMarkup = e.innerHTML, this.injected = !0, e.innerHTML = Wr, n = e.querySelector("[data-afw-editor]"), r = {
 			...t,
 			content: t.content ?? this.initialMarkup
 		}, this._buildUI());
-		for (let t of this.injected ? e.children : [n]) Lr(t);
-		let i = this.editor = new Qn(n, r);
+		for (let t of this.injected ? e.children : [n]) mi(t);
+		let i = this.editor = new Dr(n, r);
 		this.meta = i.getMeta(), i.on("change", (e) => {
 			this.html = e, this.handle.visible = !1, this.stats = i.stats(), this.meta = i.getMeta(), this.render(), this._emit("change", {
 				html: e,
@@ -3116,14 +3445,14 @@ var Fr = class {
 		}), i.on("history", ({ canUndo: e, canRedo: t }) => {
 			this.canUndo = e, this.canRedo = t, this.render();
 		}), i.on("readonly", (e) => {
-			this.readOnly = e, e && (this.closeBubble(), this.hideMediaBar(), this.plus.visible = !1, this.handle.visible = !1), this.render();
+			this.readOnly = e, e && (this.closeBubble(), this.hideMediaBar(), this.hideTableBar(), this.plus.visible = !1, this.handle.visible = !1), this.render();
 		}), i.on("state", (e) => {
 			this.active = e, this.disabled = i.disabledState(), this.values = i.formatValues(), this.render();
 		}), i.on("focus", () => this._emit("focus")), i.on("blur", () => this._emit("blur")), this.ui && (i.on("selection", (e) => this._onSelection(e)), i.on("slash", (e) => this._onSlash(e)), i.on("linkrequest", ({ href: e }) => this.openInput("link", e)), i.on("embedrequest", () => this.openInput("embed"))), t.imageRequest && i.on("imagerequest", (e) => this._emit("image-request", e)), i.on("error", (e) => {
 			this.showToast(e.message), this._emit("error", e);
 		}), this.html = i.getHTML(), this.stats = i.stats(), this.canUndo = i.canUndo(), this.canRedo = i.canRedo(), this.draft = i.draft || null, this.readOnly = i.readOnly, this.active = i.state(), this.disabled = i.disabledState(), this.values = i.formatValues();
 		let a = e.closest("form");
-		a && this.cleanups.push(gr(a, "submit", () => {
+		a && this.cleanups.push(Kr(a, "submit", () => {
 			this.draft && i.discardDraft(), i.clearDraft();
 		})), this.ui && this._buildPalette(), this.render(), this._initToolbarFocus(), queueMicrotask(() => this.editor && this._emit("ready", { editor: i }));
 	}
@@ -3157,6 +3486,8 @@ var Fr = class {
 			mediaSizes: e.querySelector(".afw-media-sizes"),
 			mediaImage: [...e.querySelectorAll(".afw-media-image")],
 			mediaAlt: e.querySelector(".afw-media-alt"),
+			tablebar: t(".afw-tablebar"),
+			tableItems: e.querySelector(".afw-table-items"),
 			pop: r,
 			popAlign: r.querySelector(".afw-pop-align"),
 			popColors: r.querySelector(".afw-pop-colors"),
@@ -3164,24 +3495,27 @@ var Fr = class {
 			menu: t(".afw-menu"),
 			menuEmpty: e.querySelector(".afw-menu-empty"),
 			inputs: []
-		}, a = (e, t, n, r) => this.cleanups.push(gr(e, t, n, r));
+		}, a = (e, t, n, r) => this.cleanups.push(Kr(e, t, n, r));
 		for (let t of e.querySelectorAll("[data-afw-label]")) {
 			let e = this.t(t.dataset.afwLabel);
-			Y(t, "aria-label", e), t.tagName === "BUTTON" && Y(t, "title", t.dataset.afwKey ? `${e} (${t.dataset.afwKey})` : e);
+			X(t, "aria-label", e), t.tagName === "BUTTON" && X(t, "title", t.dataset.afwKey ? `${e} (${t.dataset.afwKey})` : e);
 		}
-		for (let t of e.querySelectorAll("[data-afw-icon]")) hr(t, W[t.dataset.afwIcon]);
-		for (let t of e.querySelectorAll("[data-afw-text]")) Z(t, this.t(t.dataset.afwText));
-		for (let t of e.querySelectorAll("[data-afw-action]")) t.closest(".afw-bubble") && a(t, "mousedown", Q), a(t, "click", () => this[t.dataset.afwAction]());
-		Y(i.toolbar, "aria-label", this.t("toolbarLabel")), Y(i.bubble, "aria-label", this.t("toolbarLabel")), this.toolbarButtons = this._buttonGroups(i.toolbar, this.toolbarItems), this.bubbleButtons = this._buttonGroups(i.bubbleFormat, this.bubbleItems, "afw-btn-inverse"), a(i.toolbar, "keydown", (e) => this._toolbarKey(e)), a(i.bubble, "keydown", (e) => {
+		for (let t of e.querySelectorAll("[data-afw-icon]")) Gr(t, G[t.dataset.afwIcon]);
+		for (let t of e.querySelectorAll("[data-afw-text]")) Q(t, this.t(t.dataset.afwText));
+		for (let t of e.querySelectorAll("[data-afw-action]")) t.closest(".afw-bubble") && a(t, "mousedown", qr), a(t, "click", () => this[t.dataset.afwAction]());
+		X(i.toolbar, "aria-label", this.t("toolbarLabel")), X(i.bubble, "aria-label", this.t("toolbarLabel")), this.toolbarButtons = this._buttonGroups(i.toolbar, this.toolbarItems), this.bubbleButtons = this._buttonGroups(i.bubbleFormat, this.bubbleItems, "afw-btn-inverse"), a(i.toolbar, "keydown", (e) => this._toolbarKey(e)), a(i.bubble, "keydown", (e) => {
 			e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), this.cancelInput());
 		}), a(i.linkInput, "input", () => {
 			this.bubble.url = i.linkInput.value, this.bubble.error = "", this.render();
 		}), a(i.linkInput, "keydown", (e) => {
 			e.key === "Enter" && (e.preventDefault(), this.applyInput());
-		}), a(i.linkInput, "blur", () => this._onInputBlur()), a(i.linkPreview, "mousedown", Q), this.mediaSizeButtons = Or.map((e) => ({
+		}), a(i.linkInput, "blur", () => this._onInputBlur()), a(i.linkPreview, "mousedown", qr), this.mediaSizeButtons = ai.map((e) => ({
 			el: this._button(e.label, "", e.icon, () => this.setMediaSize(e.value)),
 			value: e.value
-		})), i.mediaSizes.append(...this.mediaSizeButtons.map((e) => e.el), J("span", { class: "afw-sep" })), this.alignButtons = lr.map((e) => ({
+		})), i.mediaSizes.append(...this.mediaSizeButtons.map((e) => e.el), Y("span", { class: "afw-sep" })), this.tableButtons = (this.formats.includes("table") ? Rr : []).map((e) => ({
+			el: this._button(e.command, e.shortcut, e.icon || e.command, () => this.exec(e.command)),
+			command: e.command
+		})), i.tableItems.append(...this.tableButtons.map((e) => e.el)), this.alignButtons = zr.map((e) => ({
 			el: this._button(e.command, e.shortcut, e.command, () => this._applyPop(e.command)),
 			command: e.command
 		})), i.popAlign.append(...this.alignButtons.map((e) => e.el)), a(i.pop, "keydown", (e) => {
@@ -3190,7 +3524,7 @@ var Fr = class {
 			e.key === "Escape" && this.pop.open && (e.preventDefault(), e.stopPropagation(), this._closePop());
 		}, !0), a(document, "mousedown", (e) => {
 			this.pop.open && !i.pop.contains(e.target) && !this.popTrigger?.contains(e.target) && this._closePop();
-		}, !0), Y(i.menu, "id", `${this.uid}-menu`), this.menuItems = [], a(i.plus, "mousedown", Q), a(i.plus, "click", () => this.openBlockMenu()), a(i.body, "mousemove", (e) => this._onBodyHover(e)), a(i.body, "mouseleave", () => this._hideHandle()), a(i.handle, "click", () => this._selectHandleBlock()), a(i.handle, "dragstart", (e) => this._startBlockDrag(e)), a(i.handle, "dragend", () => this._endBlockDrag());
+		}, !0), X(i.menu, "id", `${this.uid}-menu`), this.menuItems = [], a(i.plus, "mousedown", qr), a(i.plus, "click", () => this.openBlockMenu()), a(i.body, "mousemove", (e) => this._onBodyHover(e)), a(i.body, "mouseleave", () => this._hideHandle()), a(i.handle, "click", () => this._selectHandleBlock()), a(i.handle, "dragstart", (e) => this._startBlockDrag(e)), a(i.handle, "dragend", () => this._endBlockDrag());
 		let o = () => this.dragging && this._endBlockDrag();
 		if (a(document, "drop", o, !0), a(document, "dragend", o, !0), window.visualViewport) {
 			let e = () => {
@@ -3198,10 +3532,10 @@ var Fr = class {
 			};
 			a(window.visualViewport, "resize", e), a(window.visualViewport, "scroll", e);
 		}
-		this.name && i.inputs.push(["content", e.appendChild(J("input", {
+		this.name && i.inputs.push(["content", e.appendChild(Y("input", {
 			type: "hidden",
 			name: this.name
-		}))]), this.titleName && i.inputs.push(["title", e.appendChild(J("input", {
+		}))]), this.titleName && i.inputs.push(["title", e.appendChild(Y("input", {
 			type: "hidden",
 			name: this.titleName
 		}))]);
@@ -3228,8 +3562,8 @@ var Fr = class {
 					value: t
 				}), r;
 			};
-			t.popColors.append(J("div", { class: "afw-pop-row" }, [
-				J("span", { class: "afw-pop-label" }, n),
+			t.popColors.append(Y("div", { class: "afw-pop-row" }, [
+				Y("span", { class: "afw-pop-label" }, n),
 				i(null, {
 					class: "afw-swatch afw-swatch-none",
 					title: r,
@@ -3245,23 +3579,23 @@ var Fr = class {
 		}
 	}
 	_button(e, t, n, r, i = {}) {
-		let a = e && this.t(e), o = J("button", {
+		let a = e && this.t(e), o = Y("button", {
 			type: "button",
 			class: "afw-btn afw-btn-inverse",
 			title: a && (t ? `${a} (${t})` : a),
 			"aria-label": a,
 			...i
 		});
-		return n && hr(o, W[n]), this.cleanups.push(gr(o, "mousedown", Q), gr(o, "click", r)), o;
+		return n && Gr(o, G[n]), this.cleanups.push(Kr(o, "mousedown", qr), Kr(o, "click", r)), o;
 	}
 	_buttonGroups(e, t, n = "") {
 		let r = [];
 		return t.forEach((t, i) => {
-			let a = J("div", { class: "afw-group" }, i > 0 ? J("span", { class: "afw-sep" }) : null);
+			let a = Y("div", { class: "afw-group" }, i > 0 ? Y("span", { class: "afw-sep" }) : null);
 			for (let e of t) {
 				let t = this._button(e.command, e.shortcut, null, (t) => this._onItem(e.command, t), {
 					class: `afw-btn${n ? ` ${n}` : ""}`,
-					"aria-haspopup": kr.includes(e.command) ? "true" : null
+					"aria-haspopup": oi.includes(e.command) ? "true" : null
 				});
 				a.append(t), r.push({
 					el: t,
@@ -3275,27 +3609,32 @@ var Fr = class {
 		this.internal.onRender?.(this);
 		let { ui: e } = this;
 		if (!e) return;
-		X(e.toolbar, this.showToolbar && !this.readOnly);
+		Z(e.toolbar, this.showToolbar && !this.readOnly);
 		for (let e of [...this.toolbarButtons, ...this.bubbleButtons]) this._renderItem(e);
-		X(e.draft, !!this.draft), this.draft && Z(e.draftText, this.draftMessage()), X(e.footer, this.showStats), Z(e.words, `${this.stats.words} ${this.t("words")}`), Z(e.minutes, `${this.stats.minutes} ${this.t("minutesRead")}`);
+		Z(e.draft, !!this.draft), this.draft && Q(e.draftText, this.draftMessage()), Z(e.footer, this.showStats), Q(e.words, `${this.stats.words} ${this.t("words")}`), Q(e.minutes, `${this.stats.minutes} ${this.t("minutesRead")}`);
 		let { bubble: t, media: n, pop: r } = this;
-		Rr(e.bubble, t), e.bubbleFormat.classList.toggle("afw-is-hidden", t.mode !== "format"), e.linkForm.classList.toggle("afw-is-hidden", t.mode !== "input"), e.linkInfo.classList.toggle("afw-is-hidden", t.mode !== "linkinfo");
-		let i = this.t(Dr[t.purpose]) || "";
-		Y(e.linkInput, "placeholder", i), Y(e.linkInput, "aria-label", i), e.linkInput.value !== t.url && (e.linkInput.value = t.url), e.linkRemove.classList.toggle("afw-is-hidden", !(t.purpose === "link" && t.hasLink)), X(e.linkError, !!t.error), Z(e.linkError, t.error), Y(e.linkPreview, "href", t.href || null), Y(e.linkPreview, "title", t.href || null), Z(e.linkHref, t.href), Rr(e.mediabar, n), e.mediaSizes.classList.toggle("afw-is-hidden", n.kind === "divider");
+		hi(e.bubble, t), e.bubbleFormat.classList.toggle("afw-is-hidden", t.mode !== "format"), e.linkForm.classList.toggle("afw-is-hidden", t.mode !== "input"), e.linkInfo.classList.toggle("afw-is-hidden", t.mode !== "linkinfo");
+		let i = this.t(ii[t.purpose]) || "";
+		X(e.linkInput, "placeholder", i), X(e.linkInput, "aria-label", i), e.linkInput.value !== t.url && (e.linkInput.value = t.url), e.linkRemove.classList.toggle("afw-is-hidden", !(t.purpose === "link" && t.hasLink)), Z(e.linkError, !!t.error), Q(e.linkError, t.error), X(e.linkPreview, "href", t.href || null), X(e.linkPreview, "title", t.href || null), Q(e.linkHref, t.href), hi(e.mediabar, n), e.mediaSizes.classList.toggle("afw-is-hidden", n.kind === "divider");
 		for (let { el: e, value: t } of this.mediaSizeButtons) {
 			let r = n.size === t;
-			e.classList.toggle("afw-is-active", r), Y(e, "aria-pressed", String(r));
+			e.classList.toggle("afw-is-active", r), X(e, "aria-pressed", String(r));
 		}
-		e.mediaImage.forEach((e) => X(e, n.kind === "image")), e.mediaAlt.classList.toggle("afw-is-active", !!n.alt), Rr(e.pop, r), Y(e.pop, "aria-label", this.t(r.kind || "color")), e.popAlign.classList.toggle("afw-is-hidden", r.kind !== "align"), e.popColors.classList.toggle("afw-is-hidden", r.kind !== "color");
+		e.mediaImage.forEach((e) => Z(e, n.kind === "image")), e.mediaAlt.classList.toggle("afw-is-active", !!n.alt), hi(e.tablebar, this.tablebar);
+		for (let { el: e, command: t } of this.tableButtons) {
+			let n = t === "tableHeader" && this.isActive(t);
+			e.classList.toggle("afw-is-active", n), t === "tableHeader" && X(e, "aria-pressed", String(n));
+		}
+		hi(e.pop, r), X(e.pop, "aria-label", this.t(r.kind || "color")), e.popAlign.classList.toggle("afw-is-hidden", r.kind !== "align"), e.popColors.classList.toggle("afw-is-hidden", r.kind !== "color");
 		for (let { el: e, command: t } of this.alignButtons) {
 			let n = this.isActive(t);
-			e.classList.toggle("afw-is-active", n), Y(e, "aria-pressed", String(n));
+			e.classList.toggle("afw-is-active", n), X(e, "aria-pressed", String(n));
 		}
 		for (let { el: e, command: t, value: n } of this.swatches) {
 			let r = n === null ? !this.values[t] : this.values[t] === n;
-			e.classList.toggle("afw-is-active", r), Y(e, "aria-pressed", String(r));
+			e.classList.toggle("afw-is-active", r), X(e, "aria-pressed", String(r));
 		}
-		e.toast.classList.toggle("afw-is-open", this.toast.open), Z(e.toast, this.toast.message), Rr(e.menu, this.slash), this._renderMenuItems(), X(e.menuEmpty, !this.slash.items.length);
+		e.toast.classList.toggle("afw-is-open", this.toast.open), Q(e.toast, this.toast.message), hi(e.menu, this.slash), this._renderMenuItems(), Z(e.menuEmpty, !this.slash.items.length);
 		for (let [t, { visible: n, x: r, y: i }] of [[e.plus, this.plus], [e.handle, this.handle]]) {
 			t.classList.toggle("afw-is-open", n);
 			let e = `top: ${i}px; left: ${r}px`;
@@ -3309,15 +3648,15 @@ var Fr = class {
 	_renderMenuItems() {
 		let { items: e, index: t } = this.slash;
 		this.menuSource !== e && (this.menuSource = e, this.menuItems.forEach((e) => e.remove()), this.menuItems = e.map((e, t) => this._menuItem(e, t)), this.ui.menuEmpty.before(...this.menuItems)), this.menuItems.forEach((e, n) => {
-			e.classList.toggle("afw-is-active", n === t), Y(e, "aria-selected", String(n === t));
+			e.classList.toggle("afw-is-active", n === t), X(e, "aria-selected", String(n === t));
 		});
 	}
 	_menuItem(e, t) {
-		let n = J("span", { class: "afw-menu-icon" });
-		hr(n, this.icon(e.command));
-		let r = J("kbd", { class: "afw-menu-kbd" }, e.markdown || "");
-		X(r, !!e.markdown);
-		let i = J("button", {
+		let n = Y("span", { class: "afw-menu-icon" });
+		Gr(n, this.icon(e.command));
+		let r = Y("kbd", { class: "afw-menu-kbd" }, e.markdown || "");
+		Z(r, !!e.markdown);
+		let i = Y("button", {
 			type: "button",
 			class: "afw-menu-item",
 			role: "option",
@@ -3325,19 +3664,19 @@ var Fr = class {
 			id: `${this.uid}-opt-${t}`
 		}, [
 			n,
-			J("span", { class: "afw-menu-text" }, [J("span", { class: "afw-menu-label" }, e.label), J("span", { class: "afw-menu-desc" }, e.description)]),
+			Y("span", { class: "afw-menu-text" }, [Y("span", { class: "afw-menu-label" }, e.label), Y("span", { class: "afw-menu-desc" }, e.description)]),
 			r
 		]);
-		return i.addEventListener("mousedown", Q), i.addEventListener("mousemove", () => this._hoverSlash(t)), i.addEventListener("click", () => this.editor.applySlash(t)), i;
+		return i.addEventListener("mousedown", qr), i.addEventListener("mousemove", () => this._hoverSlash(t)), i.addEventListener("click", () => this.editor.applySlash(t)), i;
 	}
 	_renderItem({ el: e, command: t }) {
 		let n = this.isActive(t);
-		e.classList.toggle("afw-is-active", n), Y(e, "aria-pressed", String(n)), Y(e, "aria-disabled", String(this.isDisabled(t))), hr(e, this.icon(t));
+		e.classList.toggle("afw-is-active", n), X(e, "aria-pressed", String(n)), X(e, "aria-disabled", String(this.isDisabled(t))), Gr(e, this.icon(t));
 	}
 	icon(e) {
-		if (e === "align") return W[`align${Ir(this.values.align || "left")}`];
+		if (e === "align") return G[`align${pi(this.values.align || "left")}`];
 		let { headings: t } = this;
-		return t.length === 2 && /^h[2-6]$/.test(e) && t.includes(Number(e[1])) ? W[Number(e[1]) === t[0] ? "headingLarge" : "headingSmall"] : W[e] || "";
+		return t.length === 2 && /^h[2-6]$/.test(e) && t.includes(Number(e[1])) ? G[Number(e[1]) === t[0] ? "headingLarge" : "headingSmall"] : G[e] || "";
 	}
 	_inputValue() {
 		return this.format === "json" ? JSON.stringify(this.editor.getJSON()) : this.html;
@@ -3347,7 +3686,7 @@ var Fr = class {
 			dateStyle: "medium",
 			timeStyle: "short"
 		});
-		return ge(this.t("draftFound"), { time: e });
+		return Se(this.t("draftFound"), { time: e });
 	}
 	showToast(e) {
 		this.toast = {
@@ -3355,15 +3694,15 @@ var Fr = class {
 			message: e
 		}, this.render(), clearTimeout(this.toastTimer), this.toastTimer = setTimeout(() => {
 			this.toast.open = !1, this.render();
-		}, Ar);
+		}, si);
 	}
 	_placeFloating(e, t, n, r) {
 		this.render();
-		let i = xr(this.root, t, n, r);
+		let i = Qr(this.root, t, n, r);
 		e.x = i.x, e.y = i.y, e.ready = !0, this.render();
 	}
 	_onItem(e, t) {
-		if (!kr.includes(e)) return this._closePop(), this.exec(e);
+		if (!oi.includes(e)) return this._closePop(), this.exec(e);
 		if (this.pop.open && this.pop.kind === e) return this._closePop();
 		this._openPop(e, t?.currentTarget);
 	}
@@ -3378,7 +3717,7 @@ var Fr = class {
 			ready: !1,
 			kind: e
 		});
-		let n = t.closest(".afw-bubble") && !vr() ? "above" : "below";
+		let n = t.closest(".afw-bubble") && !Yr() ? "above" : "below";
 		this._placeFloating(this.pop, this.ui.pop, t.getBoundingClientRect(), {
 			prefer: n,
 			gap: 6
@@ -3392,8 +3731,8 @@ var Fr = class {
 	}
 	_onSelection(e) {
 		if (this.pop.open && (!e.inside || this._selectionKey() !== this.popSelection) && this._closePop(), !(this.bubble.open && this.bubble.mode === "input") && !this.readOnly) {
-			if (this._updatePlus(e), e.media) return this.closeBubble(), this._showMediaBar(e.media);
-			if (this.hideMediaBar(), !e.inside || e.dragging || e.inCode || this.slash.open || !this.showBubble) return this.closeBubble();
+			if (this._updatePlus(e), e.media) return this.closeBubble(), this.hideTableBar(), this._showMediaBar(e.media);
+			if (this.hideMediaBar(), e.inside && e.table && e.collapsed && !e.link && !e.dragging && !this.slash.open ? this._showTableBar(e.table.rect) : this.hideTableBar(), !e.inside || e.dragging || e.inCode || this.slash.open || !this.showBubble) return this.closeBubble();
 			if (!e.collapsed) return this._showBubbleAt("format", e.rect);
 			if (e.link) return this.bubble.href = e.link.href, this._showBubbleAt("linkinfo", e.link.rect);
 			this.closeBubble();
@@ -3402,8 +3741,8 @@ var Fr = class {
 	_showBubbleAt(e, t) {
 		let n = this.bubble.open && this.bubble.mode === e;
 		this.bubble.mode = e, this.bubble.open = !0, n || (this.bubble.ready = !1);
-		let r = vr() && e === "format";
-		r && yr() ? (this.bubble.pinned = !0, this._placePinned(), this._scheduleReveal()) : (this.bubble.pinned = !1, this._placeFloating(this.bubble, this.ui.bubble, t, { prefer: r ? "below" : "above" }), r && this._scheduleReveal());
+		let r = Yr() && e === "format";
+		r && Xr() ? (this.bubble.pinned = !0, this._placePinned(), this._scheduleReveal()) : (this.bubble.pinned = !1, this._placeFloating(this.bubble, this.ui.bubble, t, { prefer: r ? "below" : "above" }), r && this._scheduleReveal());
 	}
 	_placePinned() {
 		this.render();
@@ -3411,18 +3750,18 @@ var Fr = class {
 		this.bubble.y = Math.round(e.offsetTop + e.height - this.ui.bubble.offsetHeight - 8), this.bubble.ready = !0, this.render();
 	}
 	_scheduleReveal() {
-		clearTimeout(this.revealTimer), this.revealTimer = setTimeout(() => this._reveal(), jr);
+		clearTimeout(this.revealTimer), this.revealTimer = setTimeout(() => this._reveal(), ci);
 	}
 	_reveal() {
 		if (!this.editor || !this.bubble.open || this.bubble.mode !== "format") return;
 		let e = this.editor.selectionRect();
 		if (!e) return;
 		let t = e.bottom + 10 + this.ui.bubble.offsetHeight;
-		Sr(this.root, e.top, t) && this.editor._scheduleSelection();
+		$r(this.root, e.top, t) && this.editor._scheduleSelection();
 	}
 	_onViewportChange() {
 		if (this.editor) {
-			if (this._closePop(), this.bubble.open || this.media.open) {
+			if (this._closePop(), this.bubble.open || this.media.open || this.tablebar.open) {
 				if (this.bubble.open && this.bubble.mode === "input") {
 					let e = this.bubble.purpose === "alt" ? this._mediaRect() : this.editor.selectionRect();
 					e && this._placeFloating(this.bubble, this.ui.bubble, e, { prefer: "above" });
@@ -3511,6 +3850,15 @@ var Fr = class {
 	removeMedia() {
 		this.editor.removeMedia();
 	}
+	_showTableBar(e) {
+		this.tableButtons.length && (this.tablebar.open || Object.assign(this.tablebar, {
+			open: !0,
+			ready: !1
+		}), this._placeFloating(this.tablebar, this.ui.tablebar, e, { prefer: "above" }));
+	}
+	hideTableBar() {
+		this.tablebar.open && (this.tablebar.open = !1, this.tablebar.ready = !1, this.render());
+	}
 	openBlockMenu() {
 		this.editor?.openSlash();
 	}
@@ -3520,7 +3868,7 @@ var Fr = class {
 		let r = t.open;
 		if (t.open = !0, this.plus.visible = !1, this.closeBubble(), !r || !t.ready) {
 			this.render();
-			let n = xr(this.root, this.ui.menu, e.rect, {
+			let n = Qr(this.root, this.ui.menu, e.rect, {
 				prefer: "below",
 				align: "left",
 				gap: 6
@@ -3538,13 +3886,13 @@ var Fr = class {
 			return;
 		}
 		let t = this.root.getBoundingClientRect(), n = e.emptyBlock.rect;
-		this.plus.y = Math.round(n.top - t.top + n.height / 2 - 12), this.plus.x = wr(n, t), this.plus.visible = !0;
+		this.plus.y = Math.round(n.top - t.top + n.height / 2 - 12), this.plus.x = ti(n, t), this.plus.visible = !0;
 	}
 	_onBodyHover(e) {
-		if (this.readOnly || this.dragging || this.options.dragHandle === !1 || vr()) return;
+		if (this.readOnly || this.dragging || this.options.dragHandle === !1 || Yr()) return;
 		let t = this.editor?.blockAt(e.clientY);
 		if (!t || t.empty) return this._hideHandle();
-		let n = this.root.getBoundingClientRect(), r = Math.round(t.line.top - n.top + t.line.height / 2 - 12), i = wr(t.rect, n), { handle: a } = this;
+		let n = this.root.getBoundingClientRect(), r = Math.round(t.line.top - n.top + t.line.height / 2 - 12), i = ti(t.rect, n), { handle: a } = this;
 		a.visible && a.x === i && a.y === r && a.pos === t.pos || (Object.assign(a, {
 			x: i,
 			y: r,
@@ -3585,23 +3933,23 @@ var Fr = class {
 		let i = t[e.key], a = r + i;
 		a = i === Infinity ? n.length - 1 : i === -Infinity ? 0 : (a + n.length) % n.length, n.forEach((e, t) => e.setAttribute("tabindex", t === a ? "0" : "-1")), n[a].focus();
 	}
-}, Ir = (e) => e.charAt(0).toUpperCase() + e.slice(1);
-function Lr(e) {
+}, pi = (e) => e.charAt(0).toUpperCase() + e.slice(1);
+function mi(e) {
 	e.setAttribute("x-ignore", ""), e._x_ignore = !0;
 }
-function Rr(e, { open: t, ready: n, x: r, y: i, pinned: a }) {
+function hi(e, { open: t, ready: n, x: r, y: i, pinned: a }) {
 	e.classList.toggle("afw-is-open", t), e.classList.toggle("afw-is-ready", n), e.classList.toggle("afw-is-pinned", !!a);
 	let o = a ? `top: ${i}px` : `left: ${r}px; top: ${i}px`;
 	e.getAttribute("style") !== o && e.setAttribute("style", o);
 }
 //#endregion
 //#region src/alpine.js
-var zr = {
+var gi = {
 	image: null,
 	title: "",
 	subtitle: "",
 	slug: ""
-}, Br = [
+}, _i = [
 	"html",
 	"active",
 	"disabled",
@@ -3614,6 +3962,7 @@ var zr = {
 	"meta",
 	"bubble",
 	"media",
+	"tablebar",
 	"pop",
 	"slash",
 	"plus",
@@ -3621,7 +3970,7 @@ var zr = {
 	"toast",
 	"dragging"
 ];
-function Vr(e = {}) {
+function vi(e = {}) {
 	let t = null, n = {};
 	return {
 		html: "",
@@ -3640,9 +3989,10 @@ function Vr(e = {}) {
 			words: 0,
 			minutes: 0
 		},
-		meta: { ...zr },
+		meta: { ...gi },
 		bubble: {},
 		media: {},
+		tablebar: {},
 		pop: {},
 		slash: {},
 		plus: {},
@@ -3657,10 +4007,10 @@ function Vr(e = {}) {
 		showStats: e.stats ?? !0,
 		toolbar: [],
 		bubbleItems: [],
-		alignItems: lr,
+		alignItems: zr,
 		uid: "",
 		init() {
-			t = Pr(this.$el, e, {
+			t = di(this.$el, e, {
 				restore: !1,
 				onRender: (e) => this._mirror(e)
 			}), this.toolbar = t.toolbarItems, this.bubbleItems = t.bubbleItems, this.uid = t.uid, this._mirror(t), this.$watch("html", (e) => {
@@ -3681,9 +4031,9 @@ function Vr(e = {}) {
 			t?.destroy(), t = null;
 		},
 		_mirror(e) {
-			for (let t of Br) {
+			for (let t of _i) {
 				let r = e[t], i = r && typeof r == "object";
-				t in n && (i ? Hr(n[t], r) : n[t] === r) || (n[t] = i ? Array.isArray(r) ? [...r] : { ...r } : r, this[t] = i ? Array.isArray(r) ? [...r] : { ...r } : r);
+				t in n && (i ? yi(n[t], r) : n[t] === r) || (n[t] = i ? Array.isArray(r) ? [...r] : { ...r } : r, this[t] = i ? Array.isArray(r) ? [...r] : { ...r } : r);
 			}
 		},
 		exec(e, ...n) {
@@ -3730,7 +4080,7 @@ function Vr(e = {}) {
 			t?.setJSON(e);
 		},
 		getMeta() {
-			return t?.getMeta() ?? { ...zr };
+			return t?.getMeta() ?? { ...gi };
 		},
 		setReadOnly(e = !0) {
 			t?.setReadOnly(e);
@@ -3758,18 +4108,18 @@ function Vr(e = {}) {
 		}
 	};
 }
-function Hr(e, t) {
+function yi(e, t) {
 	if (e === t) return !0;
 	if (!e || !t || typeof e != "object") return !1;
 	let n = Object.keys(t);
 	return n.length === Object.keys(e).length && n.every((n) => e[n] === t[n]);
 }
-function Ur(e) {
-	e.data("wysiwyg", Vr);
+function bi(e) {
+	e.data("wysiwyg", vi);
 }
 //#endregion
 //#region src/index.js
-var Wr = Ur;
-typeof document < "u" && document.addEventListener("alpine:init", () => window.Alpine?.plugin(Ur));
+var xi = bi;
+typeof document < "u" && document.addEventListener("alpine:init", () => window.Alpine?.plugin(bi));
 //#endregion
-export { lr as ALIGN_ITEMS, _e as BLOCKS, sr as BUBBLE, Bt as COMMANDS, Te as DEFAULT_COLORS, Ee as DEFAULT_HIGHLIGHTS, Qn as Editor, y as FORMATS, W as ICONS, me as LOCALES, cr as TOOLBAR, Pr as create, Wr as default, Hn as fromJSON, he as getStrings, dr as headingItem, S as normalizeUrl, Ur as plugin, F as sanitize, Gn as slugify, Rn as textToHtml, Vn as toJSON, ur as withFormats, pr as withHeadings, Vr as wysiwygComponent };
+export { zr as ALIGN_ITEMS, Ce as BLOCKS, Ir as BUBBLE, rn as COMMANDS, je as DEFAULT_COLORS, Me as DEFAULT_HIGHLIGHTS, Dr as Editor, y as FORMATS, G as ICONS, be as LOCALES, Lr as TOOLBAR, di as create, xi as default, _r as fromJSON, xe as getStrings, Vr as headingItem, S as normalizeUrl, bi as plugin, F as sanitize, br as slugify, pr as textToHtml, gr as toJSON, Br as withFormats, Ur as withHeadings, vi as wysiwygComponent };

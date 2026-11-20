@@ -448,6 +448,158 @@
 
 
 
+/* ---------- Checklist ---------- */
+
+/* Editor: <li><label><input type="checkbox"></label><div>isi</div></li> (node view Tiptap).
+   Hasil: <li data-checked="true">isi</li>, kotak centang digambar lewat ::before. */
+.afw .afw-content ul[data-type='taskList'],
+.afw-prose ul[data-type='taskList'] {
+  padding-left: 0.2em;
+  list-style: none;
+}
+
+.afw .afw-content ul[data-type='taskList'] > li {
+  display: flex;
+  gap: 0.6em;
+  align-items: flex-start;
+  padding-left: 0;
+}
+
+/* Hasil: teks dan sub-list mengalir biasa, kotak centang di kiri (absolute). */
+.afw-prose ul[data-type='taskList'] > li {
+  position: relative;
+  display: block;
+  padding-left: 1.65em;
+}
+
+.afw .afw-content ul[data-type='taskList'] > li > label {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: calc(var(--afw-content-line) * 1em);
+  margin: 0;
+  user-select: none;
+}
+
+.afw .afw-content ul[data-type='taskList'] > li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.afw .afw-content ul[data-type='taskList'] > li > div > p {
+  margin: 0;
+}
+
+.afw .afw-content ul[data-type='taskList'] input[type='checkbox'],
+.afw-prose ul[data-type='taskList'] > li::before {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--afw-accent);
+}
+
+.afw-prose ul[data-type='taskList'] > li::before {
+  position: absolute;
+  top: calc((var(--afw-content-line) * 1em - 1.05em) / 2);
+  left: 0;
+  content: '';
+  box-sizing: border-box;
+  cursor: default;
+  border: 1.5px solid var(--afw-muted);
+  border-radius: 4px;
+}
+
+.afw-prose ul[data-type='taskList'] > li[data-checked='true']::before {
+  background: var(--afw-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 80% no-repeat;
+  border-color: var(--afw-accent);
+}
+
+/* Item yang sudah dicentang: teks diredupkan & dicoret (sub-list di dalamnya tidak). */
+.afw .afw-content ul[data-type='taskList'] > li[data-checked='true'] > div > p,
+.afw-prose ul[data-type='taskList'] > li[data-checked='true'] {
+  color: var(--afw-muted);
+  text-decoration: line-through;
+}
+
+.afw-prose ul[data-type='taskList'] > li[data-checked='true'] > ul,
+.afw-prose ul[data-type='taskList'] > li[data-checked='true'] > ol {
+  color: var(--afw-text);
+  text-decoration: none;
+}
+
+.afw .afw-content ul[data-type='taskList'] ul,
+.afw .afw-content ul[data-type='taskList'] ol,
+.afw-prose ul[data-type='taskList'] ul,
+.afw-prose ul[data-type='taskList'] ol {
+  margin: 0.25em 0 0;
+}
+
+/* ---------- Tabel ---------- */
+
+/* Editor: tabel dibungkus div.tableWrapper (node view Tiptap) yang bisa digeser horizontal. */
+.afw .afw-content .tableWrapper {
+  margin: 1.2em 0;
+  overflow-x: auto;
+}
+
+.afw .afw-content table,
+.afw-prose table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  table-layout: auto;
+  font-size: 0.95em;
+  line-height: 1.55;
+}
+
+.afw-prose table {
+  display: block;
+  margin: 1.2em 0;
+  overflow-x: auto;
+}
+
+.afw-prose table > tbody {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.afw .afw-content th,
+.afw .afw-content td,
+.afw-prose th,
+.afw-prose td {
+  position: relative;
+  min-width: 4em;
+  padding: 0.45em 0.7em;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--afw-border);
+}
+
+.afw .afw-content th,
+.afw-prose th {
+  font-weight: 600;
+  background: var(--afw-surface);
+}
+
+.afw .afw-content td > p,
+.afw .afw-content th > p {
+  margin: 0;
+}
+
+/* Sel terpilih (seleksi beberapa sel). */
+.afw .afw-content .selectedCell::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  content: '';
+  background: var(--afw-accent-soft);
+  opacity: 0.6;
+}
+
 /* ---------- Format tambahan: garis bawah, coret, warna, stabilo, perataan ---------- */
 
 .afw .afw-content u,

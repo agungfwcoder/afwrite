@@ -5,6 +5,8 @@
 //                            turun ke level aktif terdekat)      >  -> Kutipan
 //   - * +      -> Daftar berpoin                1. -> Daftar bernomor
 //   ---        -> Pemisah                     ```  -> Blok kode
+//   [ ] atau [] -> Checklist                  [x]  -> Checklist, sudah dicentang
+//                  (juga "- [ ] " ala GitLab: item pertama daftar berpoin menjadi checklist)
 //
 // Di dalam teks:
 //   **tebal**   *miring*   _miring_   `kode`
@@ -26,7 +28,22 @@ const BLOCK_RULES = [
   { find: /^\d+[.)]\s$/, run: (chain) => chain.toggleOrderedList() },
   { find: /^(-{3,}|\*{3,}|_{3,})\s$/, run: (chain) => chain.insertMediaBlock({ type: 'horizontalRule' }) },
   { find: /^```\s$/, run: (chain) => chain.setNode('codeBlock') },
+  {
+    find: /^\[([ xX]?)\]\s$/,
+    node: 'taskList',
+    run: (chain, match) => chain.toggleTaskList().updateAttributes('taskItem', { checked: /x/i.test(match[1]) }),
+    // "- [ ] ": daftar berpoin yang baru berisi satu item ini diganti checklist.
+    inList: (chain) => chain.liftListItem('listItem'),
+  },
 ];
+
+// Paragraf pertama di satu-satunya item daftar berpoin tingkat teratas.
+function inSingleBulletItem($from) {
+  if ($from.depth !== 3 || $from.index($from.depth - 1) !== 0) return false;
+  const item = $from.node($from.depth - 1);
+  const list = $from.node($from.depth - 2);
+  return item.type.name === 'listItem' && list.type.name === 'bulletList' && list.childCount === 1;
+}
 
 const INLINE_RULES = [
   { find: /\*\*([^*\s](?:[^*]*[^*\s])?)\*\*$/, mark: 'bold' },
@@ -36,12 +53,15 @@ const INLINE_RULES = [
 ];
 
 export function markdownRules(schema, headings = [2, 3]) {
-  const blocks = BLOCK_RULES.map(({ find, run }) => new InputRule({
+  // Aturan untuk node yang tidak ada di schema (mis. format checklist tidak aktif) dilewati.
+  const blocks = BLOCK_RULES.filter((rule) => !rule.node || schema.nodes[rule.node]).map(({ find, run, inList }) => new InputRule({
     find,
     handler: ({ state, range, match, chain }) => {
       const $from = state.doc.resolve(range.from);
-      if ($from.depth !== 1 || $from.parent.type.name !== 'paragraph') return null;
-      run(chain().deleteRange(range), match, headings).run();
+      if ($from.parent.type.name !== 'paragraph') return null;
+      if ($from.depth === 1) return void run(chain().deleteRange(range), match, headings).run();
+      if (inList && inSingleBulletItem($from)) return void run(inList(chain().deleteRange(range)), match, headings).run();
+      return null;
     },
   }));
 

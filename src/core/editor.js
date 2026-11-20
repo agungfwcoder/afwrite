@@ -30,7 +30,7 @@ import { EditorState, NodeSelection, Plugin, Selection, TextSelection } from '@t
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import { getStrings } from '../i18n.js';
 import { BLOCKS, filterBlocks } from './blocks.js';
-import { COMMANDS, commandAvailable, currentAlign, isCommandDisabled } from './commands.js';
+import { closestNode, COMMANDS, commandAvailable, currentAlign, isCommandDisabled } from './commands.js';
 import { parseEmbed } from './embed.js';
 import { DEFAULT_COLORS, DEFAULT_HIGHLIGHTS, normalizeFormats, normalizePalette } from './formats.js';
 import { markdownRules } from './markdown.js';
@@ -711,6 +711,7 @@ export class Editor {
           headings: options.headings,
           title: options.title,
           formats: options.formats,
+          taskLabel: this.strings.taskDone,
         }),
         behavior,
         UndoRedo.configure({ depth: options.historyLimit, newGroupDelay: 1000 }),
@@ -1210,10 +1211,17 @@ export class Editor {
       return true;
     }
 
-    // Tab / Shift+Tab di dalam list = naik/turun tingkat. Di luar list, Tab dibiarkan
-    // (untuk pindah fokus, penting bagi pengguna keyboard).
+    // Enter di sel tabel = baris baru di sel yang sama (isi sel hanya teks + <br>).
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey && closestNode(this, ['tableCell', 'tableHeader'])) {
+      this.tiptap.commands.setHardBreak();
+      return true;
+    }
+
+    // Tab / Shift+Tab di dalam list = naik/turun tingkat. Di dalam tabel = pindah sel (Tab di sel
+    // terakhir menambah baris). Di luar keduanya, Tab dibiarkan (untuk pindah fokus, penting bagi
+    // pengguna keyboard).
     if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      if (!this.tiptap.isActive('listItem')) return false;
+      if (!this.tiptap.isActive('listItem') && !this.tiptap.isActive('taskItem')) return false;
       this.exec(e.shiftKey ? 'outdent' : 'indent');
       return true;
     }
@@ -1356,7 +1364,19 @@ export class Editor {
       rect: this.selectionRect(),
       link: anchor ? { href: anchor.getAttribute('href'), rect: anchor.getBoundingClientRect() } : null,
       emptyBlock: isEmptyParagraph ? { rect: view.nodeDOM($from.before()).getBoundingClientRect() } : null,
+      table: this._tableInfo(),
     };
+  }
+
+  // Tabel tempat kursor berada: { rect } untuk toolbar tabel, atau null.
+  _tableInfo() {
+    const { $from } = this.tiptap.state.selection;
+    for (let d = $from.depth; d > 0; d--) {
+      if ($from.node(d).type.name !== 'table') continue;
+      const dom = this.tiptap.view.nodeDOM($from.before(d));
+      return dom ? { rect: dom.getBoundingClientRect() } : null;
+    }
+    return null;
   }
 }
 

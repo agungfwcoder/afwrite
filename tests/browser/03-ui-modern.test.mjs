@@ -141,7 +141,7 @@ await fresh('<p>Paragraf</p><p><br></p>');
 await page.keyboard.type('/');
 await wait();
 check('slash menu terbuka', await visible('.afw-menu'));
-check('slash menu berisi 10 blok', (await page.$$eval('.afw-menu-item', (els) => els.length)) === 10);
+check('slash menu berisi 12 blok', (await page.$$eval('.afw-menu-item', (els) => els.length)) === 12);
 await page.screenshot({ path: `${SHOTS}/9-slash.png`, clip: { x: 0, y: 100, width: 660, height: 560 } });
 await page.keyboard.type('ju');
 await wait();

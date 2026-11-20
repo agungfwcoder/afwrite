@@ -22,7 +22,7 @@ import { normalizeUrl } from './core/url.js';
 import { format as formatText, getStrings } from './i18n.js';
 import { normalizeFormats } from './core/formats.js';
 import { normalizeHeadings } from './core/sanitize.js';
-import { ALIGN_ITEMS, BUBBLE, ICONS, TOOLBAR, withFormats, withHeadings } from './icons.js';
+import { ALIGN_ITEMS, BUBBLE, ICONS, TABLE_ITEMS, TOOLBAR, withFormats, withHeadings } from './icons.js';
 import { TEMPLATE } from './ui/template.js';
 import { el, keepFocus, listen, setAttr, setHTML, setText, show } from './ui/dom.js';
 import { gutterX, isCoarsePointer, keyboardOpen, place, revealRange } from './ui/position.js';
@@ -92,6 +92,7 @@ class EditorUI {
     this.bubble = { open: false, ready: false, pinned: false, mode: 'format', purpose: 'link', x: 0, y: 0, url: '', href: '', hasLink: false, error: '' };
     this.media = { open: false, ready: false, x: 0, y: 0, kind: 'image', size: 'normal', alt: '', src: null, mediaId: null };
     this.pop = { open: false, ready: false, kind: '', x: 0, y: 0 };
+    this.tablebar = { open: false, ready: false, x: 0, y: 0 };
     this.slash = { open: false, ready: false, items: [], index: 0, x: 0, y: 0 };
     this.plus = { visible: false, x: 2, y: 0 };
     this.handle = { visible: false, x: 2, y: 0, pos: null };
@@ -246,6 +247,7 @@ class EditorUI {
       if (value) {
         this.closeBubble();
         this.hideMediaBar();
+        this.hideTableBar();
         this.plus.visible = false;
         this.handle.visible = false;
       }
@@ -334,6 +336,8 @@ class EditorUI {
       mediaSizes: root.querySelector('.afw-media-sizes'),
       mediaImage: [...root.querySelectorAll('.afw-media-image')],
       mediaAlt: root.querySelector('.afw-media-alt'),
+      tablebar: part('.afw-tablebar'),
+      tableItems: root.querySelector('.afw-table-items'),
       pop,
       popAlign: pop.querySelector('.afw-pop-align'),
       popColors: pop.querySelector('.afw-pop-colors'),
@@ -389,6 +393,13 @@ class EditorUI {
       value: size.value,
     }));
     ui.mediaSizes.append(...this.mediaSizeButtons.map((b) => b.el), el('span', { class: 'afw-sep' }));
+
+    // Toolbar tabel: tambah/hapus baris & kolom, baris judul, hapus tabel.
+    this.tableButtons = (this.formats.includes('table') ? TABLE_ITEMS : []).map((item) => ({
+      el: this._button(item.command, item.shortcut, item.icon || item.command, () => this.exec(item.command)),
+      command: item.command,
+    }));
+    ui.tableItems.append(...this.tableButtons.map((b) => b.el));
 
     this.alignButtons = ALIGN_ITEMS.map((item) => ({
       el: this._button(item.command, item.shortcut, item.command, () => this._applyPop(item.command)),
@@ -556,6 +567,14 @@ class EditorUI {
     }
     ui.mediaImage.forEach((button) => show(button, media.kind === 'image'));
     ui.mediaAlt.classList.toggle('afw-is-active', !!media.alt);
+
+    // Toolbar tabel
+    floating(ui.tablebar, this.tablebar);
+    for (const { el: button, command } of this.tableButtons) {
+      const active = command === 'tableHeader' && this.isActive(command);
+      button.classList.toggle('afw-is-active', active);
+      if (command === 'tableHeader') setAttr(button, 'aria-pressed', String(active));
+    }
 
     // Palet
     floating(ui.pop, pop);
@@ -738,9 +757,15 @@ class EditorUI {
 
     if (info.media) {
       this.closeBubble();
+      this.hideTableBar();
       return this._showMediaBar(info.media);
     }
     this.hideMediaBar();
+
+    // Toolbar tabel: kursor (tanpa seleksi teks) di dalam tabel; seleksi teks memakai bubble format.
+    const showTable = info.inside && info.table && info.collapsed && !info.link && !info.dragging && !this.slash.open;
+    if (showTable) this._showTableBar(info.table.rect);
+    else this.hideTableBar();
 
     // Bubble format tidak berlaku di blok kode (isinya teks polos).
     if (!info.inside || info.dragging || info.inCode || this.slash.open || !this.showBubble) return this.closeBubble();
@@ -801,7 +826,7 @@ class EditorUI {
   _onViewportChange() {
     if (!this.editor) return;
     this._closePop();
-    if (this.bubble.open || this.media.open) {
+    if (this.bubble.open || this.media.open || this.tablebar.open) {
       // Mode input (link/alt): fokus di input, seleksi editor diabaikan; posisikan ulang langsung.
       if (this.bubble.open && this.bubble.mode === 'input') {
         const rect = this.bubble.purpose === 'alt' ? this._mediaRect() : this.editor.selectionRect();
@@ -920,6 +945,21 @@ class EditorUI {
 
   removeMedia() {
     this.editor.removeMedia();
+  }
+
+  // ---------- Tabel ----------
+
+  _showTableBar(rect) {
+    if (!this.tableButtons.length) return;
+    if (!this.tablebar.open) Object.assign(this.tablebar, { open: true, ready: false });
+    this._placeFloating(this.tablebar, this.ui.tablebar, rect, { prefer: 'above' });
+  }
+
+  hideTableBar() {
+    if (!this.tablebar.open) return;
+    this.tablebar.open = false;
+    this.tablebar.ready = false;
+    this.render();
   }
 
   // ---------- Slash menu & tombol + ----------

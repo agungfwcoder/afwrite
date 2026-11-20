@@ -13,6 +13,11 @@
 //   <span style="color: #rrggbb">  warna teks, hanya dari palet `colors`
 //   <mark style="background-color: #rrggbb">  stabilo; warna di luar palet `highlights` -> <mark> polos
 //   <p|h2-h6 class="afw-align-*">  perataan; juga dibaca dari ql-align-*, style text-align, align
+//   <ul data-type="taskList"><li data-checked="true|false">  checklist; juga dibaca dari daftar
+//                                  ber-<input type="checkbox"> (GitLab/GitHub), aria-checked
+//                                  (Google Docs), dan teks "[ ] " / "[x] " di awal item
+//   <table><tbody><tr><th|td colspan rowspan>  tabel; isi sel teks + <br>, baris yang kurang
+//                                  sel dilengkapi; tanpa format ini isi tabel menjadi paragraf
 // Contoh:
 //
 //   sanitize('<div style="color:red">Hai <script>x()</script><span style="font-weight:700">kamu</span></div>')
@@ -26,7 +31,7 @@ import { createEmbedIframe, normalizeImageSrc, parseEmbed } from './embed.js';
 import { alignOf, DEFAULT_COLORS, DEFAULT_HIGHLIGHTS, normalizeColor, normalizeFormats, normalizePalette, styleValue } from './formats.js';
 import { normalizeUrl } from './url.js';
 
-export const BLOCK_TAGS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'UL', 'OL', 'LI', 'FIGURE', 'HR', 'PRE']);
+export const BLOCK_TAGS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'UL', 'OL', 'LI', 'FIGURE', 'HR', 'PRE', 'TABLE']);
 const MEDIA_TAGS = new Set(['FIGURE', 'HR']);
 const FIGURE_SIZES = ['wide', 'full'];
 export const INLINE_TAGS = new Set(['B', 'I', 'A', 'CODE', 'BR', 'U', 'S', 'SPAN', 'MARK']);
@@ -40,6 +45,9 @@ const FORBIDDEN_ATTR = /^(on|style$|class$|srcdoc$|formaction$|xmlns|xlink)/i;
 const URL_ATTRS = new Set(['href', 'src', 'cite', 'action', 'poster']);
 const TEXT_BLOCKS = new Set(['P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'LI']);
 const LISTS = new Set(['UL', 'OL']);
+const CELLS = new Set(['TD', 'TH']);
+const MAX_SPAN = 100;
+const TASK_MARKER = /^\s*\[([ xX])\]\s+/;
 
 // Dibuang beserta seluruh isinya.
 const DROP_TAGS = new Set([
@@ -193,6 +201,7 @@ function convert(node) {
   }
   if (tag === 'HR') return [el('HR')];
   if (tag === 'PRE') return codeBlock(node);
+  if (tag === 'TABLE' && hasFormat('table')) return tableBlock(node);
 
   const children = [...node.childNodes].flatMap(convert);
 
@@ -231,7 +240,105 @@ function convert(node) {
   }
 
   if (INLINE_TAGS.has(target)) return wrapInline(target, children, extraAttrs(node, target));
+  if (target === 'LI' && hasFormat('checklist')) return [taskItem(node, makeBlock('LI', children, blockAttrs(node, 'LI'))[0])];
   return makeBlock(target, children, blockAttrs(node, target));
+}
+
+// ----- Checklist -----
+
+// Status centang item sumber: true / false, atau null jika bukan item checklist.
+function taskState(li) {
+  const data = li.getAttribute('data-checked');
+  if (data !== null) return data === '' || data === 'true';
+  const aria = li.getAttribute('aria-checked');
+  if (aria === 'true' || aria === 'false') return aria === 'true';
+  const box = [...li.querySelectorAll('input')].find((input) => /^checkbox$/i.test(input.getAttribute('type')) && input.closest('li') === li);
+  return box ? box.hasAttribute('checked') : null;
+}
+
+// Tandai <li> hasil sebagai item checklist (data-checked). Penanda "[ ] " / "[x] " di awal teks ikut dibaca lalu dibuang.
+function taskItem(source, li) {
+  let checked = taskState(source);
+  const first = inlineLeaves(li).find((n) => n.nodeType !== Node.TEXT_NODE || n.data.trim());
+  const marker = first?.nodeType === Node.TEXT_NODE && first.data.match(TASK_MARKER);
+  if (marker) {
+    first.data = first.data.slice(marker[0].length);
+    if (checked === null) checked = marker[1] !== ' ';
+  }
+  if (checked !== null) li.setAttribute('data-checked', String(checked));
+  return li;
+}
+
+// List yang berisi item checklist menjadi <ul data-type="taskList"> (juga dari <ol>); item lain belum dicentang.
+function taskList(list) {
+  if (!hasFormat('checklist') || ![...list.children].some((li) => li.hasAttribute('data-checked'))) return list;
+  const ul = list.tagName === 'UL' ? list : el('UL', {}, [...list.childNodes]);
+  ul.setAttribute('data-type', 'taskList');
+  [...ul.children].forEach((li) => li.hasAttribute('data-checked') || li.setAttribute('data-checked', 'false'));
+  return ul;
+}
+
+// ----- Tabel -----
+
+// Baris tabel sumber berurutan: <thead>, isi, lalu <tfoot> (tabel bertingkat tidak ikut).
+function tableRows(table) {
+  const sections = [...table.children];
+  const rowsOf = (s) => (s.tagName === 'TR' ? [s] : [...s.children].filter((c) => c.tagName === 'TR'));
+  return [
+    ...sections.filter((s) => s.tagName === 'THEAD'),
+    ...sections.filter((s) => ['TBODY', 'TR'].includes(s.tagName)),
+    ...sections.filter((s) => s.tagName === 'TFOOT'),
+  ].flatMap(rowsOf);
+}
+
+const spanOf = (cell, name) => {
+  const value = Number(cell.getAttribute(name));
+  return Number.isInteger(value) && value > 1 ? Math.min(value, MAX_SPAN) : 1;
+};
+
+function tableBlock(node) {
+  const out = [];
+  const caption = [...node.children].find((c) => c.tagName === 'CAPTION');
+  if (caption) out.push(...wrapInlineRuns(flattenToInline([...caption.childNodes].flatMap(convert)), 'P'));
+
+  const rows = tableRows(node)
+    .filter((row) => !/display\s*:\s*none/i.test(row.getAttribute('style') || ''))
+    .map((row) => [...row.children].filter((c) => CELLS.has(c.tagName)))
+    .filter((cells) => cells.length);
+  if (!rows.length) return out;
+
+  // Lebar tiap baris (termasuk sel rowspan dari baris di atasnya); baris yang kurang dilengkapi sel kosong.
+  const taken = rows.map(() => 0);
+  const built = rows.map((cells, r) => cells.map((cell) => {
+    const colspan = spanOf(cell, 'colspan');
+    const rowspan = Math.min(spanOf(cell, 'rowspan'), rows.length - r);
+    for (let i = 1; i < rowspan; i++) taken[r + i] += colspan;
+    taken[r] += colspan;
+    const attrs = { ...(colspan > 1 && { colspan }), ...(rowspan > 1 && { rowspan }) };
+    // Format dari style sel (mis. tebal dari Google Sheets / Excel) berlaku untuk seluruh isinya.
+    const inline = flattenToInline([...cell.childNodes].flatMap(convert));
+    return el(cell.tagName, attrs, styleFormats(inline, cell, (cell.getAttribute('style') || '').toLowerCase()));
+  }));
+  const width = Math.max(...taken);
+  const tbody = el('TBODY');
+  built.forEach((cells, r) => {
+    const tag = cells.every((c) => c.tagName === 'TH') ? 'TH' : 'TD';
+    for (let i = taken[r]; i < width; i++) cells.push(el(tag));
+    tbody.append(el('TR', {}, cells));
+  });
+  out.push(el('TABLE', {}, [tbody]));
+  return out;
+}
+
+// Tabel di dalam list/kutipan/sel: tiap baris menjadi satu baris teks, sel dipisah spasi.
+function tableToInline(table) {
+  return tableRows(table).flatMap((row, index) => [
+    ...(index ? [document.createElement('br')] : []),
+    ...[...row.children].filter((c) => CELLS.has(c.tagName)).flatMap((cell, i) => [
+      ...(i ? [document.createTextNode(' ')] : []),
+      ...flattenToInline([...cell.childNodes]),
+    ]),
+  ]);
 }
 
 // Warna yang ada di palet (dalam format #rrggbb), selain itu null.
@@ -379,6 +486,10 @@ function wrapInline(tag, nodes, attrs = {}) {
 
 function applyInlineInside(block, tag, attrs) {
   if (MEDIA_TAGS.has(block.tagName)) return; // gambar ber-link: link-nya dibuang
+  if (block.tagName === 'TABLE') {
+    block.querySelectorAll('td, th').forEach((cell) => cell.replaceChildren(...wrapInline(tag, [...cell.childNodes], attrs)));
+    return;
+  }
   if (LISTS.has(block.tagName)) {
     [...block.children].forEach((li) => applyInlineInside(li, tag, attrs));
     return;
@@ -415,7 +526,7 @@ function flattenToInline(nodes, { keepLists = false } = {}) {
     }
     if (isBlock(node)) {
       // List di dalam kutipan: tiap item menjadi satu baris.
-      const inner = LISTS.has(node.tagName)
+      const inner = node.tagName === 'TABLE' ? tableToInline(node) : LISTS.has(node.tagName)
         ? [...node.children].flatMap((li, idx) => [
             ...(idx ? [document.createElement('br')] : []),
             ...flattenToInline([...li.childNodes]),
@@ -477,7 +588,7 @@ function makeBlock(tag, children, attrs = {}) {
         }
       });
       flushInline();
-      return [list];
+      return [taskList(list)];
     }
 
     default:
@@ -491,14 +602,17 @@ function makeBlock(tag, children, attrs = {}) {
 
 const HEADINGS = 'h1, h2, h3, h4, h5, h6';
 const TEXT_SELECTOR = `p, ${HEADINGS}, blockquote, li, figcaption`;
+// Sel tabel dirapikan seperti blok teks, tapi tidak pernah dibuang walau kosong.
+const CELL_TEXT_SELECTOR = `${TEXT_SELECTOR}, td, th`;
 
 export function tidy(root) {
   unwrapRedundant(root);
-  root.querySelectorAll(TEXT_SELECTOR).forEach(normalizeWhitespace);
+  root.querySelectorAll(CELL_TEXT_SELECTOR).forEach(normalizeWhitespace);
   removeEmptyInline(root);
-  root.querySelectorAll(TEXT_SELECTOR).forEach(trimBreaks);
+  root.querySelectorAll(CELL_TEXT_SELECTOR).forEach(trimBreaks);
   removeEmptyBlocks(root);
   tidyMedia(root);
+  tidyTasks(root);
   mergeAdjacent(root);
   root.normalize();
 }
@@ -611,6 +725,16 @@ function tidyMedia(root) {
   });
   root.querySelectorAll('pre').forEach((pre) => {
     if (pre.parentNode !== root) pre.replaceWith(el('CODE', {}, [pre.textContent]));
+  });
+}
+
+// data-checked hanya sah di item <ul data-type="taskList">.
+function tidyTasks(root) {
+  root.querySelectorAll('li[data-checked]').forEach((li) => {
+    if (li.parentNode?.getAttribute('data-type') !== 'taskList') li.removeAttribute('data-checked');
+  });
+  root.querySelectorAll('ul[data-type]').forEach((ul) => {
+    if (ul.getAttribute('data-type') !== 'taskList' || !hasFormat('checklist')) ul.removeAttribute('data-type');
   });
 }
 

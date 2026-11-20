@@ -2,7 +2,9 @@
 //
 //   blok   : paragraph <p>, heading <h2>-<h6> (sesuai opsi headings), blockquote <blockquote>, bulletList <ul>,
 //            orderedList <ol>, listItem <li>, codeBlock <pre><code>, horizontalRule <hr>,
-//            image <figure><img><figcaption>, embed <figure data-embed><iframe><figcaption>
+//            image <figure><img><figcaption>, embed <figure data-embed><iframe><figcaption>,
+//            taskList <ul data-type="taskList"> + taskItem <li data-checked="true|false"> (opsi formats: checklist),
+//            table <table><tbody><tr><th|td colspan rowspan> (opsi formats: table)
 //   inline : bold <b>, italic <i>, code <code>, link <a href>, hardBreak <br>
 //   format tambahan (opsi formats): underline <u>, strike <s>, color <span style="color">,
 //            highlight <mark>, atribut textAlign pada paragraph & heading (class afw-align-*)
@@ -20,7 +22,8 @@ import CodeBlock from '@tiptap/extension-code-block';
 import Document from '@tiptap/extension-document';
 import HardBreak from '@tiptap/extension-hard-break';
 import Heading from '@tiptap/extension-heading';
-import { BulletList, ListItem, ListKeymap, OrderedList } from '@tiptap/extension-list';
+import { BulletList, ListItem, ListKeymap, OrderedList, TaskItem as BaseTaskItem, TaskList as BaseTaskList } from '@tiptap/extension-list';
+import { Table as BaseTable, TableCell as BaseTableCell, TableHeader as BaseTableHeader, TableRow } from '@tiptap/extension-table';
 import Paragraph from '@tiptap/extension-paragraph';
 import Text from '@tiptap/extension-text';
 import { createEmbedIframe, normalizeImageSrc, parseEmbed } from './embed.js';
@@ -246,6 +249,50 @@ const Embed = Node.create({
   },
 });
 
+// ---------- Checklist (daftar tugas ala GitLab) ----------
+
+// Output bersih: <ul data-type="taskList"><li data-checked="false">teks</li></ul> (tanpa <input>);
+// kotak centang di editor digambar node view bawaan Tiptap.
+const TaskList = BaseTaskList.extend({
+  parseHTML: () => [{ tag: 'ul[data-type="taskList"]', priority: 60 }],
+  renderHTML: () => ['ul', { 'data-type': 'taskList' }, 0],
+});
+
+const TaskItem = BaseTaskItem.extend({
+  parseHTML: () => [{ tag: 'ul[data-type="taskList"] > li', priority: 60 }],
+  renderHTML: ({ node }) => ['li', { 'data-checked': String(!!node.attrs.checked) }, 0],
+});
+
+// ---------- Tabel ----------
+
+const spanAttribute = (name) => ({
+  default: 1,
+  parseHTML: (el) => {
+    const value = Number(el.getAttribute(name));
+    return Number.isInteger(value) && value > 1 ? value : 1;
+  },
+  renderHTML: (attrs) => (attrs[name] > 1 ? { [name]: attrs[name] } : {}),
+});
+
+// Isi sel hanya paragraf (output: teks + <br>). Lebar kolom tidak disimpan.
+const cellConfig = (tag) => ({
+  content: 'paragraph+',
+  addAttributes: () => ({
+    colspan: spanAttribute('colspan'),
+    rowspan: spanAttribute('rowspan'),
+    colwidth: { default: null, rendered: false },
+  }),
+  parseHTML: () => [{ tag }],
+  renderHTML: ({ HTMLAttributes }) => [tag, HTMLAttributes, 0],
+});
+
+const TableCell = BaseTableCell.extend(cellConfig('td'));
+const TableHeader = BaseTableHeader.extend(cellConfig('th'));
+
+const Table = BaseTable.extend({
+  renderHTML: () => ['table', ['tbody', 0]],
+});
+
 export const embedOf = (node) =>
   parseEmbed(node.attrs.provider === 'vimeo' ? `https://vimeo.com/${node.attrs.id}` : `https://youtu.be/${node.attrs.id}`);
 
@@ -272,9 +319,25 @@ export function titlePos(doc) {
 }
 
 // Daftar extension. Opsi: allowDataImages (ikut opsi Editor), captionPlaceholder, headings, title,
-// formats (format tambahan yang aktif, lihat formats.js).
-export function createExtensions({ allowDataImages = true, captionPlaceholder = '', headings = [2, 3], title = false, formats = FORMATS } = {}) {
-  const extra = { underline: Underline, strike: Strike, color: TextColor, highlight: Highlight, align: TextAlign };
+// formats (format tambahan yang aktif, lihat formats.js), taskLabel (label kotak centang untuk pembaca layar).
+export function createExtensions({ allowDataImages = true, captionPlaceholder = '', headings = [2, 3], title = false, formats = FORMATS, taskLabel = 'Done' } = {}) {
+  const extra = {
+    underline: Underline,
+    strike: Strike,
+    color: TextColor,
+    highlight: Highlight,
+    align: TextAlign,
+    checklist: [
+      TaskList,
+      TaskItem.configure({ nested: true, a11y: { checkboxLabel: (node) => `${taskLabel}: ${node.textContent}`.trim() } }),
+    ],
+    table: [
+      Table.configure({ resizable: false, allowTableNodeSelection: false }),
+      TableRow,
+      TableHeader,
+      TableCell,
+    ],
+  };
   return [
     ...(title ? [Document.extend({ content: `(${ABOVE_TITLE.join(' | ')})* title subtitle? block+` }), Title, Subtitle] : [Document]),
     Paragraph,
@@ -294,6 +357,6 @@ export function createExtensions({ allowDataImages = true, captionPlaceholder = 
     Italic,
     Code,
     Link,
-    ...FORMATS.filter((f) => formats.includes(f)).map((f) => extra[f]),
+    ...FORMATS.filter((f) => formats.includes(f)).flatMap((f) => extra[f]),
   ];
 }

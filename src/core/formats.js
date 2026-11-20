@@ -5,12 +5,14 @@
 //   color      <span style="color: #e11d48">                 hanya warna dari palet `colors`
 //   highlight  <mark style="background-color: #fef08a">      hanya warna dari palet `highlights`
 //   align      <p class="afw-align-center">, juga <h2>-<h6>  center | right | justify
+//   checklist  <ul data-type="taskList"><li data-checked="true">  daftar tugas ala GitLab
+//   table      <table><tbody><tr><th|td>                    tabel (sel berisi teks + <br>)
 //
 // Bawaan: semua aktif, kecuali di mode artikel (opsi title) yang tetap polos ala Medium.
 // Warna disimpan dalam satu format (#rrggbb huruf kecil) agar HTML sebelum simpan dan
 // sesudah dimuat ulang identik.
 
-export const FORMATS = ['underline', 'strike', 'color', 'highlight', 'align'];
+export const FORMATS = ['underline', 'strike', 'color', 'highlight', 'align', 'checklist', 'table'];
 export const ALIGNS = ['center', 'right', 'justify'];
 
 export const DEFAULT_COLORS = ['#e11d48', '#ea580c', '#ca8a04', '#16a34a', '#2563eb', '#9333ea', '#71717a'];

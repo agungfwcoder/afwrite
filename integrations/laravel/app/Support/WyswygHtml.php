@@ -41,6 +41,9 @@ class WyswygHtml
             'blockquote', 'ul', 'ol', 'li', 'b', 'i', 'code', 'br', 'pre', 'hr',
             // Format tambahan (opsi `formats`): garis bawah, coret, warna teks, stabilo.
             'u', 's', 'span[style]', 'mark[style]',
+            // Checklist (formats: checklist) dan tabel (formats: table).
+            'ul[data-type]', 'li[data-checked]',
+            'table', 'tbody', 'tr', 'th[colspan|rowspan]', 'td[colspan|rowspan]',
             'a[href]',
             'figure[data-size|data-embed]', 'figcaption',
             'img[src|alt|data-media-id]',
@@ -60,13 +63,15 @@ class WyswygHtml
 
         // Elemen & atribut HTML5 yang belum dikenal HTMLPurifier.
         $config->set('HTML.DefinitionID', 'wyswyg');
-        $config->set('HTML.DefinitionRev', 2);
+        $config->set('HTML.DefinitionRev', 3);
         if ($def = $config->maybeGetRawHTMLDefinition()) {
             $def->addElement('figure', 'Block', 'Optional: (figcaption, Flow) | (Flow, figcaption) | Flow', 'Common');
             $def->addElement('figcaption', 'Inline', 'Flow', 'Common');
             $def->addElement('mark', 'Inline', 'Inline', 'Common');
             // ID media library aplikasi (mis. untuk memilih gambar utama dari isi artikel).
             $def->addAttribute('img', 'data-media-id', 'Number');
+            $def->addAttribute('ul', 'data-type', 'Enum#s:taskList');
+            $def->addAttribute('li', 'data-checked', 'Enum#true,false');
             $def->addAttribute('figure', 'data-size', 'Enum#wide,full');
             $def->addAttribute('figure', 'data-embed', 'Enum#youtube,vimeo');
             $def->addAttribute('iframe', 'allow', 'Text');

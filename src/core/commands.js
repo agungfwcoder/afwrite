@@ -5,6 +5,7 @@
 // UI hanya mengenal nama perintah; isinya memakai perintah Tiptap/ProseMirror
 // (editor.tiptap), bukan document.execCommand seperti v1.
 
+import { TextSelection } from '@tiptap/pm/state';
 import { createImageRequest, insertImages, isFileList, pickImageFiles } from './media.js';
 import { parseEmbed } from './embed.js';
 import { ALIGNS, normalizeColor } from './formats.js';
@@ -23,8 +24,12 @@ export function closestNode(ed, names) {
   return null;
 }
 
-const inList = (ed) => !!closestNode(ed, ['listItem']);
-const listType = (ed) => closestNode(ed, ['bulletList', 'orderedList'])?.type.name || null;
+const LIST_ITEMS = ['listItem', 'taskItem'];
+const inList = (ed) => !!closestNode(ed, LIST_ITEMS);
+// Jenis item list terdekat (listItem / taskItem), untuk naik-turun tingkat.
+const itemType = (ed) => closestNode(ed, LIST_ITEMS)?.type.name;
+const listType = (ed) => closestNode(ed, ['bulletList', 'orderedList', 'taskList'])?.type.name || null;
+export const inTable = (ed) => !!closestNode(ed, ['table']);
 const blockType = (ed) => $from(ed).parent.type.name;
 
 const toggleBlock = (name, attrs) => (ed) => tt(ed).commands.toggleNode(name, 'paragraph', attrs);
@@ -72,7 +77,17 @@ export const COMMAND_FORMATS = {
   alignCenter: ['align'],
   alignRight: ['align'],
   alignJustify: ['align'],
+  checklist: ['checklist'],
+  table: ['table'],
+  tableAddRow: ['table'],
+  tableAddColumn: ['table'],
+  tableDeleteRow: ['table'],
+  tableDeleteColumn: ['table'],
+  tableHeader: ['table'],
+  tableDelete: ['table'],
 };
+// Perintah yang hanya berlaku saat kursor di dalam tabel.
+export const TABLE_COMMANDS = ['tableAddRow', 'tableAddColumn', 'tableDeleteRow', 'tableDeleteColumn', 'tableHeader', 'tableDelete'];
 export const commandAvailable = (formats, name) => !COMMAND_FORMATS[name] || COMMAND_FORMATS[name].some((f) => formats.includes(f));
 const hasFormat = (ed, name) => ed.options.formats.includes(name);
 
@@ -134,6 +149,9 @@ export function isCommandDisabled(ed, name) {
   // Dari judul hanya bisa menyisipkan blok non-teks; blok itu dipasang di atas judul.
   if (type === 'title') return !['undo', 'redo', 'image', 'embed', 'hr'].includes(name);
   if (type === 'subtitle') return SUBTITLE_DISABLED.includes(name);
+  if (TABLE_COMMANDS.includes(name)) return !inTable(ed);
+  // Tabel tidak bertingkat; di dalam sel juga tidak ada list/kutipan/blok kode (isi sel hanya teks).
+  if (inTable(ed)) return ['table', 'ul', 'ol', 'checklist', 'quote', 'codeblock', 'h2', 'h3', 'h4', 'h5', 'h6', 'image', 'embed', 'hr'].includes(name);
   return false;
 }
 
@@ -186,6 +204,44 @@ export const COMMANDS = {
     run: (ed) => tt(ed).commands.toggleOrderedList(),
     active: (ed) => listType(ed) === 'orderedList',
   },
+  // Checklist ala GitLab: <ul data-type="taskList">. Klik lagi mengeluarkan item dari list.
+  checklist: {
+    run: (ed) => tt(ed).commands.toggleTaskList(),
+    active: (ed) => listType(ed) === 'taskList',
+  },
+  // ----- Tabel -----
+  // exec('table') = tabel 3x3 dengan baris judul; exec('table', { rows, cols, header }).
+  // Selalu di tingkat teratas (seperti media): di bawah blok tempat kursor, atau menggantikan baris kosong.
+  table: {
+    run(ed, { rows = 3, cols = 3, header = true } = {}) {
+      const r = Math.min(Math.max(Math.round(rows) || 3, 1), 100);
+      const c = Math.min(Math.max(Math.round(cols) || 3, 1), 30);
+      const cell = (type) => ({ type, content: [{ type: 'paragraph' }] });
+      const row = (type) => ({ type: 'tableRow', content: Array.from({ length: c }, () => cell(type)) });
+      const content = Array.from({ length: r }, (_, i) => row(header && i === 0 ? 'tableHeader' : 'tableCell'));
+      return tt(ed).chain()
+        .insertMediaBlock({ type: 'table', content })
+        .command(({ tr }) => {
+          // Kursor ke sel pertama tabel yang baru (tepat sebelum blok tempat kursor sekarang).
+          const after = tr.selection.$from.before(1);
+          const table = tr.doc.resolve(after).nodeBefore;
+          if (table?.type.name === 'table') tr.setSelection(TextSelection.near(tr.doc.resolve(after - table.nodeSize + 1)));
+          return true;
+        })
+        .run();
+    },
+    active: () => false,
+  },
+  tableAddRow: { run: (ed) => tt(ed).commands.addRowAfter(), active: () => false },
+  tableAddColumn: { run: (ed) => tt(ed).commands.addColumnAfter(), active: () => false },
+  tableDeleteRow: { run: (ed) => tt(ed).commands.deleteRow(), active: () => false },
+  tableDeleteColumn: { run: (ed) => tt(ed).commands.deleteColumn(), active: () => false },
+  // Baris pertama sebagai judul kolom (<th>) atau sel biasa.
+  tableHeader: {
+    run: (ed) => tt(ed).commands.toggleHeaderRow(),
+    active: (ed) => closestNode(ed, ['table'])?.firstChild?.firstChild?.type.name === 'tableHeader',
+  },
+  tableDelete: { run: (ed) => tt(ed).commands.deleteTable(), active: () => false },
   codeblock: {
     run: (ed) => tt(ed).commands.toggleCodeBlock(),
     active: (ed) => blockType(ed) === 'codeBlock',
@@ -193,7 +249,7 @@ export const COMMANDS = {
   paragraph: {
     // Kembalikan blok menjadi paragraf biasa (termasuk keluar dari list).
     run(ed) {
-      if (inList(ed)) tt(ed).commands.liftListItem('listItem');
+      if (inList(ed)) tt(ed).commands.liftListItem(itemType(ed));
       else if (blockType(ed) !== 'title') tt(ed).commands.setNode('paragraph', keepAlign(ed));
     },
     active: (ed) => blockType(ed) === 'paragraph' && !inList(ed),
@@ -311,11 +367,11 @@ export const COMMANDS = {
   },
   indent: {
     // Tab di dalam list -> jadikan sub-list.
-    run: (ed) => inList(ed) && tt(ed).commands.sinkListItem('listItem'),
+    run: (ed) => inList(ed) && tt(ed).commands.sinkListItem(itemType(ed)),
     active: () => false,
   },
   outdent: {
-    run: (ed) => inList(ed) && tt(ed).commands.liftListItem('listItem'),
+    run: (ed) => inList(ed) && tt(ed).commands.liftListItem(itemType(ed)),
     active: () => false,
   },
 };
