@@ -892,7 +892,11 @@ function vt(e, t, n) {
 function yt(e) {
 	return ({ tr: t, state: n, dispatch: r }) => {
 		let i = e.type && typeof e.type == "object" ? e : n.schema.nodeFromJSON(e), { selection: a } = t, { $from: o } = a, s = 0;
-		for (let e = ["image", "embed"].includes(i.type.name) ? o.depth - 1 : 0; e > 0; e--) if (o.node(e).type.name === "listItem") {
+		for (let e = [
+			"image",
+			"embed",
+			"table"
+		].includes(i.type.name) ? o.depth - 1 : 0; e > 0; e--) if (["listItem", "taskItem"].includes(o.node(e).type.name)) {
 			s = e;
 			break;
 		}
@@ -909,7 +913,7 @@ function yt(e) {
 		t.replaceWith(c, l, i);
 		let u = c + i.nodeSize, d = t.doc.nodeAt(u);
 		if (s && !d) {
-			let e = n.schema.nodes.listItem.createAndFill();
+			let e = o.node(s).type.createAndFill();
 			return t.insert(u + 1, e), t.setSelection(_.near(t.doc.resolve(u + 2))), t.scrollIntoView(), !0;
 		}
 		return (!d || w(d)) && t.insert(u, n.schema.nodes.paragraph.create()), t.setSelection(_.near(t.doc.resolve(u + 1))), t.scrollIntoView(), !0;
@@ -1825,7 +1829,7 @@ function Zn(e, t, n) {
 function B(e, { keepLists: t = !1, keepMedia: n = !1 } = {}) {
 	let r = [], i = !1;
 	return e.forEach((e) => {
-		if (n && Wn(e) && e.tagName === "FIGURE") r.push(e), i = !1;
+		if (n && e.nodeType === Node.ELEMENT_NODE && (e.tagName === "FIGURE" || e.tagName === "TABLE")) r.push(e), i = !1;
 		else if (Wn(e)) r.length && (i = !0);
 		else if (e.nodeType === Node.ELEMENT_NODE && e.tagName === "PRE") r.length && r.push(document.createElement("br")), r.push(R("CODE", {}, [e.textContent.replace(/\n/g, " ")])), i = !0;
 		else if (t && e.nodeType === Node.ELEMENT_NODE && M.has(e.tagName)) r.push(e), i = !1;
@@ -1925,7 +1929,7 @@ function cr(e) {
 }
 function lr(e) {
 	e.querySelectorAll("figure, hr").forEach((t) => {
-		let n = t.parentNode, r = n?.tagName === "LI" && !n.hasAttribute("data-checked") && t.tagName === "FIGURE";
+		let n = t.parentNode, r = n?.tagName === "LI" && t.tagName === "FIGURE";
 		if (n !== e && !r) return t.remove();
 		t.tagName === "FIGURE" && !t.querySelector(":scope > img, :scope > iframe") && t.remove();
 	}), e.querySelectorAll("img, iframe, figcaption").forEach((e) => {

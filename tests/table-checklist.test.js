@@ -89,9 +89,11 @@ describe('tabel', () => {
     expect(load(input)).toBe(expected);
   });
 
-  test('tabel di dalam list / kutipan menjadi teks', () => {
+  test('tabel di dalam item list dipertahankan; di kutipan menjadi teks', () => {
     expect(sanitize('<ul><li>a<table><tr><td>b</td><td>c</td></tr><tr><td>d</td></tr></table></li></ul>'))
-      .toBe('<ul><li>a<br>b c<br>d</li></ul>');
+      .toBe('<ul><li>a<table><tbody><tr><td>b</td><td>c</td></tr><tr><td>d</td><td></td></tr></tbody></table></li></ul>');
+    expect(sanitize('<ul data-type="taskList"><li data-checked="true">a<table><tr><td>b</td></tr></table></li></ul>', { formats: ['checklist', 'table'] }))
+      .toBe('<ul data-type="taskList"><li data-checked="true">a<table><tbody><tr><td>b</td></tr></tbody></table></li></ul>');
     expect(sanitize('<blockquote><table><tr><td>a</td></tr></table></blockquote>')).toBe('<blockquote>a</blockquote>');
   });
 

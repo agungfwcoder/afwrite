@@ -510,7 +510,7 @@ function flattenToInline(nodes, { keepLists = false, keepMedia = false } = {}) {
   nodes.forEach((node) => {
     // Gambar/video di dalam kutipan tidak didukung; posisinya jadi pemisah baris.
     // Di item list (keepMedia) media dipertahankan sebagai anak <li> setelah teks item.
-    if (keepMedia && isMedia(node) && node.tagName === 'FIGURE') {
+    if (keepMedia && node.nodeType === Node.ELEMENT_NODE && (node.tagName === 'FIGURE' || node.tagName === 'TABLE')) {
       out.push(node);
       needBreak = false;
       return;
@@ -723,9 +723,9 @@ function removeEmptyBlocks(root) {
 // Figure & hr hanya boleh di tingkat teratas; figure wajib berisi gambar/video.
 function tidyMedia(root) {
   root.querySelectorAll('figure, hr').forEach((node) => {
-    // Gambar/video hanya sah di tingkat teratas atau di item list biasa (bukan item checklist).
+    // Gambar/video hanya sah di tingkat teratas atau di item list (termasuk checklist).
     const parent = node.parentNode;
-    const inListItem = parent?.tagName === 'LI' && !parent.hasAttribute('data-checked') && node.tagName === 'FIGURE';
+    const inListItem = parent?.tagName === 'LI' && node.tagName === 'FIGURE';
     if (parent !== root && !inListItem) return node.remove();
     if (node.tagName === 'FIGURE' && !node.querySelector(':scope > img, :scope > iframe')) node.remove();
   });

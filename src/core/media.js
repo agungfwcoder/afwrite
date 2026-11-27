@@ -81,10 +81,10 @@ export function insertMediaBlock(content) {
     const { $from } = selection;
 
     // listItem terdalam yang membungkus kursor (0 = tidak di dalam list).
-    // Hanya gambar/video (figure): tabel & pemisah tidak sah di dalam item list (sanitizer meratakannya).
+    // Gambar, video, dan tabel boleh di dalam item list (listItem / taskItem); pemisah tidak (sanitizer membuangnya).
     let listDepth = 0;
-    for (let d = ['image', 'embed'].includes(node.type.name) ? $from.depth - 1 : 0; d > 0; d--) {
-      if ($from.node(d).type.name === 'listItem') {
+    for (let d = ['image', 'embed', 'table'].includes(node.type.name) ? $from.depth - 1 : 0; d > 0; d--) {
+      if (['listItem', 'taskItem'].includes($from.node(d).type.name)) {
         listDepth = d;
         break;
       }
@@ -121,7 +121,7 @@ export function insertMediaBlock(content) {
     if (listDepth && !next) {
       // Media jadi anak terakhir item list: kursor pindah ke item list baru di bawahnya, supaya Enter
       // berikutnya melanjutkan list (paragraf kosong di akhir item akan langsung keluar dari list).
-      const item = state.schema.nodes.listItem.createAndFill();
+      const item = $from.node(listDepth).type.createAndFill();
       tr.insert(after + 1, item);
       tr.setSelection(TextSelection.near(tr.doc.resolve(after + 2)));
       tr.scrollIntoView();
