@@ -503,12 +503,18 @@ function applyInlineInside(block, tag, attrs) {
 }
 
 // Ratakan blok menjadi konten inline, tiap blok dipisah <br>.
-function flattenToInline(nodes, { keepLists = false } = {}) {
+function flattenToInline(nodes, { keepLists = false, keepMedia = false } = {}) {
   const out = [];
   let needBreak = false;
 
   nodes.forEach((node) => {
-    // Gambar/video di dalam list atau kutipan tidak didukung; posisinya jadi pemisah baris.
+    // Gambar/video di dalam kutipan tidak didukung; posisinya jadi pemisah baris.
+    // Di item list (keepMedia) media dipertahankan sebagai anak <li> setelah teks item.
+    if (keepMedia && isMedia(node) && node.tagName === 'FIGURE') {
+      out.push(node);
+      needBreak = false;
+      return;
+    }
     if (isMedia(node)) {
       if (out.length) needBreak = true;
       return;
@@ -562,7 +568,7 @@ function makeBlock(tag, children, attrs = {}) {
       return [el('BLOCKQUOTE', attrs, flattenToInline(children))];
 
     case 'LI':
-      return [el('LI', attrs, flattenToInline(children, { keepLists: true }))];
+      return [el('LI', attrs, flattenToInline(children, { keepLists: true, keepMedia: true }))];
 
     case 'UL':
     case 'OL': {
@@ -717,7 +723,10 @@ function removeEmptyBlocks(root) {
 // Figure & hr hanya boleh di tingkat teratas; figure wajib berisi gambar/video.
 function tidyMedia(root) {
   root.querySelectorAll('figure, hr').forEach((node) => {
-    if (node.parentNode !== root) return node.remove();
+    // Gambar/video hanya sah di tingkat teratas atau di item list biasa (bukan item checklist).
+    const parent = node.parentNode;
+    const inListItem = parent?.tagName === 'LI' && !parent.hasAttribute('data-checked') && node.tagName === 'FIGURE';
+    if (parent !== root && !inListItem) return node.remove();
     if (node.tagName === 'FIGURE' && !node.querySelector(':scope > img, :scope > iframe')) node.remove();
   });
   root.querySelectorAll('img, iframe, figcaption').forEach((node) => {

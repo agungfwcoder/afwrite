@@ -71,14 +71,23 @@ function toggleAttr(el, name, value) {
 }
 
 // ---------- Perintah: sisipkan blok media ----------
-// Paragraf kosong diganti, selain itu media disisipkan setelah blok tingkat teratas tempat
-// kursor. Kursor pindah ke paragraf setelah media (dibuat jika belum ada).
+// Paragraf kosong diganti; di dalam item list media masuk di bawah teks item; selain itu media
+// disisipkan setelah blok tingkat teratas tempat kursor. Kursor pindah ke paragraf setelah media (dibuat jika belum ada).
 
 export function insertMediaBlock(content) {
   return ({ tr, state, dispatch }) => {
     const node = content.type && typeof content.type === 'object' ? content : state.schema.nodeFromJSON(content);
     const { selection } = tr;
     const { $from } = selection;
+
+    // listItem terdalam yang membungkus kursor (0 = tidak di dalam list).
+    let listDepth = 0;
+    for (let d = $from.depth - 1; d > 0; d--) {
+      if ($from.node(d).type.name === 'listItem') {
+        listDepth = d;
+        break;
+      }
+    }
 
     let from;
     let to;
@@ -94,6 +103,9 @@ export function insertMediaBlock(content) {
       from = to = $from.after(1);
     } else if (selection instanceof NodeSelection || $from.depth === 0) {
       from = to = selection instanceof NodeSelection ? selection.to : $from.pos;
+    } else if (listDepth) {
+      // Di dalam item list: media masuk di bawah anak item yang berisi kursor, bukan setelah seluruh list.
+      from = to = $from.after(listDepth + 1);
     } else {
       const top = $from.node(1);
       const isEmptyParagraph = top.type.name === 'paragraph' && top.content.size === 0;

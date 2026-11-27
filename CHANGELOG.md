@@ -32,6 +32,9 @@ Sampai ada pemakai, perubahan kecil berikutnya digabung ke 2.0.0 ini. CDN `@2` d
   yang dibuka lalu disimpan ulang akan berubah tag-nya (isinya sama)
 
 ### Baru
+- Gambar/video yang disisipkan saat kursor di item list masuk di bawah teks item itu (bukan setelah
+  seluruh list), dan `<figure>` di `<li>` biasa kini dipertahankan sanitizer. Item checklist dan
+  kutipan tetap tanpa media
 - **Checklist** ala GitLab (format `checklist`): `/checklist`, tombol toolbar, atau ketik `[ ] `,
   `[x] `, `- [ ] `. Klik kotak untuk mencentang; Tab/Shift+Tab membuat sub-checklist. Output
   `<ul data-type="taskList"><li data-checked="true|false">`. Paste dari GitLab/GitHub (kotak centang),
