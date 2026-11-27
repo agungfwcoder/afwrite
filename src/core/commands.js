@@ -40,6 +40,36 @@ function inNestedList(ed) {
 export const inTable = (ed) => !!closestNode(ed, ['table']);
 const blockType = (ed) => $from(ed).parent.type.name;
 
+// Ganti jenis list yang memuat kursor (UL / OL / checklist) tanpa menyentuh sub-list di dalam
+// item: tiap item dibuat ulang dengan isi yang sama, sehingga jenis sub-list tetap. Mengembalikan
+// false bila kursor tidak di list, atau list sudah berjenis itu (biarkan toggle bawaan mengeluarkannya).
+function convertList(ed, listName, itemName) {
+  const editor = tt(ed);
+  const { state } = editor;
+  const { schema, selection } = state;
+  const listType = schema.nodes[listName];
+  const itemType = schema.nodes[itemName];
+  const { $from: $f } = selection;
+  let depth = 0;
+  for (let d = $f.depth; d > 0; d--) {
+    if (['bulletList', 'orderedList', 'taskList'].includes($f.node(d).type.name)) {
+      depth = d;
+      break;
+    }
+  }
+  if (!depth || !listType || !itemType || $f.node(depth).type === listType) return false;
+
+  const list = $f.node(depth);
+  const items = [];
+  list.forEach((item) => items.push(itemType.create(itemName === 'taskItem' ? { checked: false } : null, item.content)));
+  const converted = listType.create(null, items);
+  if (converted.nodeSize !== list.nodeSize) return false;
+  const tr = state.tr.replaceWith($f.before(depth), $f.after(depth), converted);
+  tr.setSelection(TextSelection.create(tr.doc, selection.anchor, selection.head)); // ukuran sama: posisi tetap berlaku
+  editor.view.dispatch(tr.scrollIntoView());
+  return true;
+}
+
 const toggleBlock = (name, attrs) => (ed) => tt(ed).commands.toggleNode(name, 'paragraph', attrs);
 
 // Mode artikel: blok tepat setelah judul bisa menjadi subjudul.
@@ -203,18 +233,18 @@ export const COMMANDS = {
     run: toggleBlock('blockquote'),
     active: (ed) => blockType(ed) === 'blockquote',
   },
-  // Pindah UL <-> OL mengganti seluruh list; klik lagi mengeluarkan item dari list.
+  // Pindah UL <-> OL mengganti list yang memuat kursor (sub-list tetap); klik lagi mengeluarkan item dari list.
   ul: {
-    run: (ed) => tt(ed).commands.toggleBulletList(),
+    run: (ed) => convertList(ed, 'bulletList', 'listItem') || tt(ed).commands.toggleBulletList(),
     active: (ed) => listType(ed) === 'bulletList',
   },
   ol: {
-    run: (ed) => tt(ed).commands.toggleOrderedList(),
+    run: (ed) => convertList(ed, 'orderedList', 'listItem') || tt(ed).commands.toggleOrderedList(),
     active: (ed) => listType(ed) === 'orderedList',
   },
   // Checklist ala GitLab: <ul data-type="taskList">. Klik lagi mengeluarkan item dari list.
   checklist: {
-    run: (ed) => tt(ed).commands.toggleTaskList(),
+    run: (ed) => convertList(ed, 'taskList', 'taskItem') || tt(ed).commands.toggleTaskList(),
     active: (ed) => listType(ed) === 'taskList',
   },
   // ----- Tabel -----
