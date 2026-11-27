@@ -117,6 +117,15 @@ export function insertMediaBlock(content) {
     tr.replaceWith(from, to, node);
     const after = from + node.nodeSize;
     const next = tr.doc.nodeAt(after);
+    if (listDepth && !next) {
+      // Media jadi anak terakhir item list: kursor pindah ke item list baru di bawahnya, supaya Enter
+      // berikutnya melanjutkan list (paragraf kosong di akhir item akan langsung keluar dari list).
+      const item = state.schema.nodes.listItem.createAndFill();
+      tr.insert(after + 1, item);
+      tr.setSelection(TextSelection.near(tr.doc.resolve(after + 2)));
+      tr.scrollIntoView();
+      return true;
+    }
     if (!next || isMediaNode(next)) tr.insert(after, state.schema.nodes.paragraph.create());
     tr.setSelection(TextSelection.near(tr.doc.resolve(after + 1)));
     tr.scrollIntoView();
@@ -130,7 +139,7 @@ function findUploading(doc, id) {
   doc.descendants((node, pos) => {
     if (found !== null) return false;
     if (node.type.name === 'image' && node.attrs.uploading === id) found = pos;
-    return !node.isBlock || node.type.name === 'doc';
+    return true; // turun ke dalam list/kutipan: gambar bisa ada di item list
   });
   return found;
 }
