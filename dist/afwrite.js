@@ -892,7 +892,7 @@ function vt(e, t, n) {
 function yt(e) {
 	return ({ tr: t, state: n, dispatch: r }) => {
 		let i = e.type && typeof e.type == "object" ? e : n.schema.nodeFromJSON(e), { selection: a } = t, { $from: o } = a, s = 0;
-		for (let e = o.depth - 1; e > 0; e--) if (o.node(e).type.name === "listItem") {
+		for (let e = ["image", "embed"].includes(i.type.name) ? o.depth - 1 : 0; e > 0; e--) if (o.node(e).type.name === "listItem") {
 			s = e;
 			break;
 		}

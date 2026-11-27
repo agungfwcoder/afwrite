@@ -81,8 +81,9 @@ export function insertMediaBlock(content) {
     const { $from } = selection;
 
     // listItem terdalam yang membungkus kursor (0 = tidak di dalam list).
+    // Hanya gambar/video (figure): tabel & pemisah tidak sah di dalam item list (sanitizer meratakannya).
     let listDepth = 0;
-    for (let d = $from.depth - 1; d > 0; d--) {
+    for (let d = ['image', 'embed'].includes(node.type.name) ? $from.depth - 1 : 0; d > 0; d--) {
       if ($from.node(d).type.name === 'listItem') {
         listDepth = d;
         break;
